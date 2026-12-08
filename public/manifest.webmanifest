@@ -1,0 +1,10 @@
+{
+  "name": "BAÜN Game Jam",
+  "short_name": "Game Jam",
+  "start_url": "/panel",
+  "display": "standalone",
+  "background_color": "#f6f3ec",
+  "theme_color": "#22211f",
+  "lang": "tr",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
