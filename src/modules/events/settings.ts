@@ -23,6 +23,8 @@ export const eventSettingsSchema = z.object({
       allowedEmailDomains: z.array(z.string().min(3)).default(["ogr.balikesir.edu.tr"]),
       studentNoPattern: z.string().default("^[0-9]{9,12}$"),
       minGpa: z.number().min(0).max(4).default(0),
+      /** true ise e-posta yerel kısmı öğrenci numarasıyla aynı olmalı (ör. 201812345@ogr...) */
+      emailMustMatchStudentNo: z.boolean().default(false),
     })
     .prefault({}),
   attendance: z

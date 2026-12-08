@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useActionState, useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { createContext, startTransition, useActionState, useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { initialActionState, type ActionResult } from "@/lib/action";
 import { cn } from "@/lib/utils";
@@ -8,6 +8,7 @@ import { buttonClass, type ButtonVariant } from "./button";
 
 type Action = (prev: ActionResult, fd: FormData) => Promise<ActionResult>;
 const FormState = createContext<ActionResult>(initialActionState);
+const FormPending = createContext(false);
 
 /**
  * Server action'ı useActionState ile bağlayan form. Başarı/hata mesajını ve alan hatalarını gösterir.
@@ -30,9 +31,10 @@ export function ActionForm({
   onSuccess?: (r: ActionResult) => void;
   id?: string;
 }) {
-  const [state, formAction] = useActionState(action, initialActionState);
+  const [state, formAction, pending] = useActionState(action, initialActionState);
   const ref = useRef<HTMLFormElement>(null);
   const confirmed = useRef(false);
+  const submitter = useRef<HTMLElement | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -44,18 +46,26 @@ export function ActionForm({
 
   return (
     <FormState.Provider value={state}>
+     <FormPending.Provider value={pending}>
       <form
         id={id}
         ref={ref}
-        action={formAction}
         className={className}
         noValidate
         onSubmit={(e) => {
+          // React 19 "action" prop'u gönderimden sonra formu sıfırlar; hata durumunda kullanıcının
+          // girdiği değerler kaybolmasın diye gönderimi elle yapıyoruz.
+          e.preventDefault();
+          const sub = (e.nativeEvent as SubmitEvent).submitter ?? submitter.current;
           if (confirm && !confirmed.current) {
-            e.preventDefault();
+            submitter.current = sub;
             dialogRef.current?.showModal();
+            return;
           }
           confirmed.current = false;
+          submitter.current = null;
+          const fd = new FormData(e.currentTarget, sub ?? undefined);
+          startTransition(() => formAction(fd));
         }}
       >
         {children}
@@ -82,6 +92,7 @@ export function ActionForm({
           </div>
         </dialog>
       )}
+     </FormPending.Provider>
     </FormState.Provider>
   );
 }
@@ -106,10 +117,11 @@ export function FormMessage() {
   );
 }
 
-export function SubmitButton({ children, variant = "primary", size = "md", className, pendingText }: { children: ReactNode; variant?: ButtonVariant; size?: "sm" | "md" | "lg"; className?: string; pendingText?: string }) {
-  const { pending } = useFormStatus();
+export function SubmitButton({ children, variant = "primary", size = "md", className, pendingText, name, value }: { children: ReactNode; variant?: ButtonVariant; size?: "sm" | "md" | "lg"; className?: string; pendingText?: string; name?: string; value?: string }) {
+  const status = useFormStatus();
+  const pending = useContext(FormPending) || status.pending;
   return (
-    <button type="submit" disabled={pending} aria-busy={pending} className={buttonClass(variant, size, className)}>
+    <button type="submit" name={name} value={value} disabled={pending} aria-busy={pending} className={buttonClass(variant, size, className)}>
       {pending && <span aria-hidden="true" className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />}
       {pending ? (pendingText ?? "İşleniyor…") : children}
     </button>

@@ -14,7 +14,7 @@ export function TeamsMessageButton({ action, hidden, label = "Teams mesajı olu�
   const [state, formAction, pending] = useActionState(action, initialActionState as ActionResult<Data>);
   const data = state.ok ? state.data : undefined;
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex w-full max-w-sm flex-col gap-2">
       <form action={formAction}>
         {Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
         <button type="submit" disabled={pending} className={buttonClass("outline", "sm")}>
@@ -25,8 +25,8 @@ export function TeamsMessageButton({ action, hidden, label = "Teams mesajı olu�
       {!state.ok && <p role="alert" className="text-sm text-danger">{state.error}</p>}
       {data && (
         <div className="rounded-[12px] border-2 border-ink bg-sticky p-3">
-          <p className="mb-1 font-mono text-[11px] font-bold uppercase tracking-wider text-muted">Alıcı: {data.email}</p>
-          <pre className="max-h-64 overflow-auto whitespace-pre-wrap font-sans text-sm">{data.text}</pre>
+          <p className="mb-1 break-all font-mono text-[11px] font-bold uppercase tracking-wider text-muted">Alıcı: {data.email}</p>
+          <pre className="max-h-64 overflow-auto whitespace-pre-wrap font-sans text-sm [overflow-wrap:anywhere]">{data.text}</pre>
           <div className="mt-3 flex flex-wrap gap-2">
             <a href={data.url} target="_blank" rel="noopener noreferrer" className={buttonClass("primary", "sm")}>Teams’te aç ↗</a>
             <CopyButton text={data.text} label="Metni kopyala" />
