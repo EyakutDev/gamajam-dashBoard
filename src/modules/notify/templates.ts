@@ -90,7 +90,7 @@ export const DEFAULT_TEMPLATES: Record<MessageChannel, Record<string, Tpl>> = {
       vars: ["firstName", "eventName", "category", "deadline", "link", "trainingStart", "senderName"],
     },
     "teams.instructor.invite": {
-      body: "Merhaba {{firstName}},\n\n{{eventName}} kapsamında {{role}} olarak sizinle çalışmak isteriz.\n\nAtanan eğitimleriniz:\n{{trainings}}\n\nÜcret: saatlik {{rate}} (onaylanan süre üzerinden hesaplanır).\n\nHesabınızı etkinleştirmek ve materyal yüklemek için:\n{{link}}\n\nTeşekkürler,\n{{senderName}}",
+      body: "Merhaba {{firstName}},\n\n{{eventName}} kapsamında {{role}} olarak sizinle çalışmak isteriz.\n\nAtanan eğitimleriniz:\n{{trainings}}\n\nÜcret: {{rate}} (organizatörün onayladığı gerçekleşen süre üzerinden hesaplanır).\n\nHesabınızı etkinleştirmek ve materyal yüklemek için:\n{{link}}\n\nTeşekkürler,\n{{senderName}}",
       description: "Eğitmen / yardımcı eğitmen davet mesajı",
       vars: ["firstName", "eventName", "role", "trainings", "rate", "link", "senderName"],
     },
