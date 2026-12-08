@@ -85,7 +85,7 @@ export const DEFAULT_TEMPLATES: Record<MessageChannel, Record<string, Tpl>> = {
   },
   TEAMS: {
     "teams.participant.accepted": {
-      body: "Merhaba {{firstName}} 👋\n\n{{eventName}} etkinliğine {{category}} olarak kabul edildin, tebrikler!\n\nKatılımını {{deadline}} tarihine kadar şu bağlantıdan onaylaman gerekiyor:\n{{link}}\n\nKamp {{trainingStart}} tarihinde başlıyor. Görüşmek üzere!\n– {{senderName}}",
+      body: "Merhaba {{firstName}} 👋\n\n{{eventName}} etkinliğine {{category}} olarak kabul edildin, tebrikler!\n\nKatılımını {{deadline}} tarihine kadar şu bağlantıdan onaylaman gerekiyor:\n{{link}}\n\nKamp {{trainingStart}} başlıyor. Görüşmek üzere!\n– {{senderName}}",
       description: "Kabul edilen öğrenciye Teams mesajı",
       vars: ["firstName", "eventName", "category", "deadline", "link", "trainingStart", "senderName"],
     },

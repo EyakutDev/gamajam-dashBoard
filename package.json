@@ -31,6 +31,7 @@
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
     "exceljs": "^4.4.0",
+    "fflate": "^0.8.4",
     "file-type": "^22.3.0",
     "lucide-react": "^1.89.0",
     "motion": "^15.0.1",
