@@ -406,6 +406,8 @@ model Application {
   rank               Int?
   finalScore         Decimal?          @db.Decimal(6, 3)
   previouslyRejected Boolean           @default(false)
+  studentVerifiedAt  DateTime?         @db.Timestamptz
+  studentVerifiedBy  String?
   manualReason       String?
   decidedById        String?
   decidedAt          DateTime?         @db.Timestamptz
@@ -1380,6 +1382,8 @@ model FileObject {
   ownerId      String?
   owner        User?          @relation(fields: [ownerId], references: [id], onDelete: SetNull)
   eventId      String?
+  /// Hesabı olmayan başvuru sahibinin yükleme oturumu (çerezdeki rastgele değerin özeti)
+  uploadNonce  String?
   rejectReason String?
   createdAt    DateTime       @default(now()) @db.Timestamptz
 
