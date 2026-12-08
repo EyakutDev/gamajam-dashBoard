@@ -114,14 +114,16 @@ export function Doodles({ seed, count = 6, className, opacity = 0.55 }: { seed: 
     const left = i % 2 === 0;
     const name = NAMES[Math.floor(rnd() * NAMES.length)];
     const top = 4 + ((i / count) * 88 + rnd() * (80 / count));
-    const x = 0.5 + rnd() * 4.5;
+    const x = 0.4 + rnd() * 1.2;
     const rot = Math.round(rnd() * 40 - 20);
-    const size = 0.7 + rnd() * 0.5;
+    // Kenar boşluğuna sığsın: en fazla ~68px genişlik
+    const shape = SHAPES[name];
+    const size = Math.min(0.6 + rnd() * 0.4, 68 / shape.w);
     const color = COLORS[Math.floor(rnd() * COLORS.length)];
     return { name, top, x, left, rot, size, color, s: Math.floor(rnd() * 1e6) };
   });
   return (
-    <div aria-hidden="true" className={cn("pointer-events-none absolute inset-0 hidden overflow-hidden lg:block", className)} style={{ opacity }}>
+    <div aria-hidden="true" className={cn("pointer-events-none absolute inset-0 hidden overflow-hidden xl:block", className)} style={{ opacity }}>
       {items.map((it, i) => (
         <Doodle
           key={i}

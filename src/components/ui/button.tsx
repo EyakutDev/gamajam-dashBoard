@@ -21,7 +21,7 @@ export type ButtonVariant = keyof typeof variants;
 
 export function buttonClass(variant: ButtonVariant = "primary", size: keyof typeof sizes = "md", extra?: string) {
   return cn(
-    "inline-flex items-center justify-center gap-2 rounded-[10px] border-2 font-semibold transition-all",
+    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[10px] border-2 font-semibold transition-all",
     "disabled:cursor-not-allowed disabled:opacity-50",
     variants[variant],
     sizes[size],
