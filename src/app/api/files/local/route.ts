@@ -1,0 +1,30 @@
+import { readFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { NextResponse, type NextRequest } from "next/server";
+import { localDriver } from "@/modules/files/storage";
+
+/** Yerel geliştirme sürücüsü: imzalı PUT/GET. Üretimde (S3 varken) kapalıdır. */
+export async function PUT(req: NextRequest) {
+  if (!localDriver.enabled) return NextResponse.json({ error: "Kapalı" }, { status: 404 });
+  const ok = localDriver.verify("put", req.nextUrl.searchParams);
+  if (!ok) return NextResponse.json({ error: "İmza geçersiz" }, { status: 403 });
+  const body = new Uint8Array(await req.arrayBuffer());
+  if (body.byteLength !== ok.size) return NextResponse.json({ error: "Boyut uyuşmuyor" }, { status: 400 });
+  const p = localDriver.path(ok.v, ok.key);
+  await mkdir(path.dirname(p), { recursive: true });
+  await writeFile(p, body);
+  return new NextResponse(null, { status: 200 });
+}
+
+export async function GET(req: NextRequest) {
+  if (!localDriver.enabled) return NextResponse.json({ error: "Kapalı" }, { status: 404 });
+  const ok = localDriver.verify("get", req.nextUrl.searchParams);
+  if (!ok) return NextResponse.json({ error: "Bağlantının süresi dolmuş" }, { status: 403 });
+  try {
+    const data = await readFile(localDriver.path(ok.v, ok.key));
+    return new NextResponse(data, { headers: { "Content-Type": "application/octet-stream", "Content-Disposition": "inline", "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store" } });
+  } catch {
+    return NextResponse.json({ error: "Bulunamadı" }, { status: 404 });
+  }
+}
