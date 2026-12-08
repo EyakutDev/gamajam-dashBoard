@@ -1,0 +1,132 @@
+@import "tailwindcss";
+@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
+@import "@fontsource/caveat/600.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * "Atölye Defteri" tasarım dili.
+ * Sistem renkleri değişkenlerdir; etkinlik teması (EventThemeScope) --accent, --highlight vb. değerleri
+ * etkinliğe özel değerlerle ezer. Böylece her yılın görünümü kendi kaydında saklanır.
+ */
+:root {
+  --paper: #f6f3ec;
+  --card: #fffdf8;
+  --ink: #22211f;
+  --ink-soft: #4a4640;
+  --muted: #6b655b;
+  --line: #e6e0d2;
+  --line-strong: #cfc7b6;
+  --accent: #d2452e;
+  --accent-ink: #ffffff;
+  --highlight: #f2c230;
+  --pine: #2f6b4f;
+  --kraft: #b98a57;
+  --sticky: #fbe7a1;
+  --sticky-line: #e2c766;
+  --danger: #b3261e;
+  --info: #3e6fa0;
+  --font-heading: "Bricolage Grotesque Variable", system-ui, sans-serif;
+  --font-body: "Inter Variable", system-ui, sans-serif;
+  --shadow-hard: 4px 4px 0 var(--ink);
+}
+
+.dark {
+  --paper: #1c1b19;
+  --card: #262421;
+  --ink: #f1ece2;
+  --ink-soft: #cfc7b6;
+  --muted: #a39b8c;
+  --line: #34312c;
+  --line-strong: #4a4640;
+  --accent: #e8664f;
+  --accent-ink: #1c1b19;
+  --highlight: #e9bd3a;
+  --pine: #5aa37f;
+  --kraft: #c89d6d;
+  --sticky: #4a4226;
+  --sticky-line: #6b5f33;
+  --danger: #f2867d;
+  --info: #7fa9d3;
+  --shadow-hard: 4px 4px 0 #000;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-highlight: var(--highlight);
+  --color-pine: var(--pine);
+  --color-kraft: var(--kraft);
+  --color-sticky: var(--sticky);
+  --color-sticky-line: var(--sticky-line);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+  --font-sans: var(--font-body);
+  --font-heading: var(--font-heading);
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --font-hand: "Caveat", cursive;
+  --shadow-hard: var(--shadow-hard);
+  --shadow-hard-sm: 2px 2px 0 var(--ink);
+}
+
+html {
+  color-scheme: light;
+}
+html.dark {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-heading);
+  letter-spacing: -0.01em;
+}
+
+/* Kareli defter zemini */
+.grid-paper {
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* Fosforlu kalem vurgusu */
+.marker {
+  background: linear-gradient(transparent 55%, var(--highlight) 55%, var(--highlight) 88%, transparent 88%);
+  padding: 0 0.1em;
+}
+
+/* Klavye odağı her zaman görünür */
+:focus-visible {
+  outline: 3px solid var(--info);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.ticket-edge {
+  mask: radial-gradient(circle 10px at 0 50%, transparent 98%, #000) left / 51% 100% no-repeat,
+        radial-gradient(circle 10px at 100% 50%, transparent 98%, #000) right / 51% 100% no-repeat;
+}

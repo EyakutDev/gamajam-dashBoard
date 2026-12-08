@@ -1,0 +1,1394 @@
+// Game Jam Yönetim Platformu – veri modeli
+// Kurallar:
+//  * Mükerrer kayıtlar @@unique kısıtlarıyla veritabanı seviyesinde engellenir.
+//  * Para alanları Decimal(12,2); tarih alanları UTC (timestamptz).
+//  * Geçmiş kayıtlar (onaylı hakediş, eski tema, verilmiş belge) değiştirilmez, yeni satır/sürüm açılır.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ───────────────────────── Kullanıcı ve kimlik ─────────────────────────
+
+enum SystemRole {
+  ADMIN
+  USER
+}
+
+enum EventRole {
+  ORGANIZER
+  INSTRUCTOR
+  ASSISTANT
+  JURY
+  PARTICIPANT
+}
+
+model User {
+  id                 String     @id @default(cuid())
+  email              String     @unique
+  passwordHash       String?
+  firstName          String
+  lastName           String
+  phone              String?
+  studentNo          String?    @unique
+  githubUsername     String?
+  bio                String?
+  avatarFileId       String?
+  systemRole         SystemRole @default(USER)
+  isActive           Boolean    @default(true)
+  mustChangePassword Boolean    @default(false)
+  emailVerifiedAt    DateTime?  @db.Timestamptz
+  lastLoginAt        DateTime?  @db.Timestamptz
+  createdAt          DateTime   @default(now()) @db.Timestamptz
+  updatedAt          DateTime   @updatedAt @db.Timestamptz
+
+  sessions        Session[]
+  tokens          AuthToken[]
+  roles           EventRoleAssignment[]
+  applications    Application[]
+  reviews         ApplicationReview[]
+  trainingStaff   TrainingStaff[]
+  attendances     Attendance[]
+  creativeInputs  CreativeInput[]
+  teamMemberships TeamMember[]
+  notifications   Notification[]
+  payouts         Payout[]
+  certificates    Certificate[]
+  juryEvaluations JuryEvaluation[]
+  mediaItems      MediaItem[]
+  auditLogs       AuditLog[]        @relation("AuditActor")
+  files           FileObject[]
+  questions       TrainingQuestion[] @relation("QuestionAuthor")
+  answers         TrainingQuestion[] @relation("QuestionAnswerer")
+  feedbacks       TrainingFeedback[]
+  devlogs         DevlogPost[]
+  tasksAssigned   TeamTask[]
+  supportRequests SupportRequest[]  @relation("SupportRequester")
+  supportAssigned SupportRequest[]  @relation("SupportAssignee")
+  votes           PublicVote[]
+  mediaLikes      MediaLike[]
+  mediaComments   MediaComment[]
+  mediaReports    MediaReport[]
+  organizerTasks  OrganizerTask[]
+  invites         ParticipationInvite[]
+  gameCredits     GameCredit[]
+  rateCards       RateCard[]
+  attendanceChanges AttendanceChange[]
+  materials       TrainingMaterial[]
+  submissions     GameSubmission[]
+  teamChanges     TeamChange[]       @relation("TeamChangeSubject")
+  mediaTags       MediaTag[]
+
+  @@index([lastName, firstName])
+}
+
+model Session {
+  id         String    @id // SHA-256(token) – ham token yalnızca çerezde
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt  DateTime  @default(now()) @db.Timestamptz
+  expiresAt  DateTime  @db.Timestamptz
+  lastSeenAt DateTime  @default(now()) @db.Timestamptz
+  revokedAt  DateTime? @db.Timestamptz
+  ip         String?
+  userAgent  String?
+
+  @@index([userId])
+}
+
+enum TokenPurpose {
+  PASSWORD_RESET
+  ACCOUNT_ACTIVATION
+  TEMP_PASSWORD
+  APPLICATION_VERIFY
+  APPLICATION_MANAGE
+}
+
+/// Tek kullanımlık, süreli tokenlar. Yalnızca özet (hash) saklanır.
+model AuthToken {
+  id            String       @id @default(cuid())
+  tokenHash     String       @unique
+  purpose       TokenPurpose
+  userId        String?
+  user          User?        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  applicationId String?
+  application   Application? @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  expiresAt     DateTime     @db.Timestamptz
+  usedAt        DateTime?    @db.Timestamptz
+  createdAt     DateTime     @default(now()) @db.Timestamptz
+
+  @@index([userId, purpose])
+  @@index([applicationId, purpose])
+}
+
+/// Sabit pencereli hız sınırlama sayaçları (serverless ortamda paylaşılan durum).
+model RateLimitBucket {
+  key     String   @id
+  count   Int
+  resetAt DateTime @db.Timestamptz
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  eventId    String?
+  action     String
+  entityType String
+  entityId   String?
+  before     Json?
+  after      Json?
+  reason     String?
+  ip         String?
+  createdAt  DateTime @default(now()) @db.Timestamptz
+
+  @@index([eventId, createdAt])
+  @@index([entityType, entityId])
+  @@index([actorId, createdAt])
+}
+
+// ───────────────────────── Etkinlik ve tema ─────────────────────────
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum EventPhase {
+  APPLICATION
+  SELECTION
+  TRAINING
+  JAM
+  JUDGING
+  COMPLETED
+}
+
+model Event {
+  id               String      @id @default(cuid())
+  slug             String      @unique
+  name             String
+  year             Int
+  description      String
+  location         String?
+  contactEmail     String?
+  contactPhone     String?
+  rules            String?
+  status           EventStatus @default(DRAFT)
+  phase            EventPhase  @default(APPLICATION)
+  applicationStart DateTime?   @db.Timestamptz
+  applicationEnd   DateTime?   @db.Timestamptz
+  trainingStart    DateTime?   @db.Timestamptz
+  trainingEnd      DateTime?   @db.Timestamptz
+  jamStart         DateTime?   @db.Timestamptz
+  jamEnd           DateTime?   @db.Timestamptz
+  resultsAt        DateTime?   @db.Timestamptz
+  quotaProgrammer  Int         @default(16)
+  quotaDesigner    Int         @default(8)
+  /// Zod şemasıyla doğrulanan yapılandırma: öncelikler, devam eşiği, takım kuralları,
+  /// yaratıcı girdi türleri, oylama, sertifika koşulları… (src/modules/events/settings.ts)
+  settings         Json        @default("{}")
+  activeThemeId    String?     @unique
+  activeTheme      EventTheme? @relation("ActiveTheme", fields: [activeThemeId], references: [id])
+  copiedFromId     String?
+  archivedAt       DateTime?   @db.Timestamptz
+  createdAt        DateTime    @default(now()) @db.Timestamptz
+  updatedAt        DateTime    @updatedAt @db.Timestamptz
+
+  themes          EventTheme[]          @relation("EventThemes")
+  roles           EventRoleAssignment[]
+  faqs            Faq[]
+  sponsors        Sponsor[]
+  formFields      ApplicationFormField[]
+  applications    Application[]
+  criteria        Criterion[]
+  trainings       Training[]
+  rateCards       RateCard[]
+  payouts         Payout[]
+  creativeInputs  CreativeInput[]
+  teams           Team[]
+  teamMembers     TeamMember[]
+  teamGenerations TeamGeneration[]
+  jamTheme        JamTheme?
+  games           Game[]
+  awardCategories AwardCategory[]
+  votes           PublicVote[]
+  announcements   Announcement[]
+  albums          MediaAlbum[]
+  media           MediaItem[]
+  certTemplates   CertificateTemplate[]
+  certificates    Certificate[]
+  budgetItems     BudgetItem[]
+  equipment       Equipment[]
+  workspaces      Workspace[]
+  meals           MealPlan[]
+  organizerTasks  OrganizerTask[]
+  invites         ParticipationInvite[]
+  supportRequests SupportRequest[]
+  templates       MessageTemplate[]
+  emails          EmailMessage[]
+
+  @@index([year])
+  @@index([status])
+}
+
+model EventRoleAssignment {
+  id        String    @id @default(cuid())
+  eventId   String
+  event     Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      EventRole
+  revokedAt DateTime? @db.Timestamptz
+  createdAt DateTime  @default(now()) @db.Timestamptz
+
+  @@unique([eventId, userId, role])
+  @@index([userId])
+}
+
+/// Görsel tema sürümleri değiştirilemez; düzenleme yeni sürüm üretir. Arşiv kendi sürümünü korur.
+model EventTheme {
+  id              String   @id @default(cuid())
+  eventId         String
+  event           Event    @relation("EventThemes", fields: [eventId], references: [id], onDelete: Cascade)
+  version         Int
+  logoUrl         String?
+  coverUrl        String?
+  backgroundUrl   String?
+  primaryColor    String   @default("#D2452E")
+  accentColor     String   @default("#F2C230")
+  backgroundColor String   @default("#F6F3EC")
+  textColor       String   @default("#22211F")
+  headingFont     String   @default("Bricolage Grotesque")
+  bodyFont        String   @default("Inter")
+  /// Ana sayfa bölümlerinin sırası ve görünürlüğü
+  homeLayout      Json     @default("[]")
+  createdById     String?
+  createdAt       DateTime @default(now()) @db.Timestamptz
+  activeFor       Event?   @relation("ActiveTheme")
+
+  @@unique([eventId, version])
+}
+
+model Faq {
+  id       String @id @default(cuid())
+  eventId  String
+  event    Event  @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  question String
+  answer   String
+  order    Int    @default(0)
+}
+
+enum SponsorCategory {
+  MAIN
+  GOLD
+  SILVER
+  SUPPORTER
+  MEDIA
+}
+
+model Sponsor {
+  id                String          @id @default(cuid())
+  eventId           String
+  event             Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  name              String
+  logoUrl           String?
+  url               String?
+  category          SponsorCategory @default(SUPPORTER)
+  cashAmount        Decimal?        @db.Decimal(12, 2)
+  inKindDescription String?
+  order             Int             @default(0)
+  budgetItems       BudgetItem[]
+}
+
+// ───────────────────────── Başvuru ve seçim ─────────────────────────
+
+model Faculty {
+  id           String        @id @default(cuid())
+  name         String        @unique
+  isActive     Boolean       @default(true)
+  departments  Department[]
+  applications Application[]
+}
+
+model Department {
+  id           String        @id @default(cuid())
+  facultyId    String
+  faculty      Faculty       @relation(fields: [facultyId], references: [id], onDelete: Cascade)
+  name         String
+  isActive     Boolean       @default(true)
+  applications Application[]
+
+  @@unique([facultyId, name])
+}
+
+enum FieldType {
+  TEXT
+  TEXTAREA
+  URL
+  NUMBER
+  SELECT
+  CHECKBOX
+}
+
+/// Etkinliğe özel ek başvuru alanları ve isteğe bağlı çekirdek alanların zorunluluk ayarı.
+model ApplicationFormField {
+  id       String    @id @default(cuid())
+  eventId  String
+  event    Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  key      String
+  label    String
+  type     FieldType @default(TEXT)
+  required Boolean   @default(false)
+  options  Json?
+  helpText String?
+  order    Int       @default(0)
+  isActive Boolean   @default(true)
+  /// true ise çekirdek alan (github, portfolio…) – yalnızca zorunluluk/görünürlük ayarlanır
+  isCore   Boolean   @default(false)
+
+  @@unique([eventId, key])
+}
+
+enum Category {
+  PROGRAMMER
+  DESIGNER
+}
+
+enum ApplicationStatus {
+  PENDING_VERIFICATION
+  SUBMITTED
+  ACCEPTED
+  WAITLISTED
+  REJECTED
+  WITHDRAWN
+}
+
+enum SelectionList {
+  NONE
+  PRINCIPAL
+  RESERVE
+}
+
+model Application {
+  id                 String            @id @default(cuid())
+  eventId            String
+  event              Event             @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  email              String
+  emailVerifiedAt    DateTime?         @db.Timestamptz
+  firstName          String
+  lastName           String
+  studentNo          String
+  phone              String
+  facultyId          String
+  faculty            Faculty           @relation(fields: [facultyId], references: [id])
+  departmentId       String
+  department         Department        @relation(fields: [departmentId], references: [id])
+  classYear          Int
+  gpa                Decimal           @db.Decimal(3, 2)
+  category           Category
+  transcriptFileId   String?           @unique
+  transcriptFile     FileObject?       @relation("Transcript", fields: [transcriptFileId], references: [id])
+  githubUsername     String?
+  portfolioUrl       String?
+  experience         String?
+  technologies       String?
+  motivation         String?
+  extra              Json              @default("{}")
+  status             ApplicationStatus @default(PENDING_VERIFICATION)
+  selectionList      SelectionList     @default(NONE)
+  rank               Int?
+  finalScore         Decimal?          @db.Decimal(6, 3)
+  previouslyRejected Boolean           @default(false)
+  manualReason       String?
+  decidedById        String?
+  decidedAt          DateTime?         @db.Timestamptz
+  userId             String?
+  user               User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+  submittedAt        DateTime?         @db.Timestamptz
+  createdAt          DateTime          @default(now()) @db.Timestamptz
+  updatedAt          DateTime          @updatedAt @db.Timestamptz
+
+  tokens  AuthToken[]
+  reviews ApplicationReview[]
+  invite  ParticipationInvite?
+
+  @@unique([eventId, studentNo])
+  @@unique([eventId, email])
+  @@index([eventId, status])
+  @@index([eventId, category, finalScore])
+  @@index([studentNo])
+}
+
+enum CriterionScope {
+  APPLICATION
+  JURY
+}
+
+/// Dinamik değerlendirme kriterleri (başvuru ve jüri).
+model Criterion {
+  id          String         @id @default(cuid())
+  eventId     String
+  event       Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  scope       CriterionScope
+  name        String
+  description String?
+  weight      Decimal        @db.Decimal(5, 4)
+  minScore    Int            @default(0)
+  maxScore    Int            @default(10)
+  order       Int            @default(0)
+  isActive    Boolean        @default(true)
+
+  reviewScores ApplicationReviewScore[]
+  juryScores   JuryScore[]
+
+  @@index([eventId, scope])
+}
+
+enum ReviewStatus {
+  DRAFT
+  SUBMITTED
+}
+
+model ApplicationReview {
+  id            String       @id @default(cuid())
+  applicationId String
+  application   Application  @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  reviewerId    String
+  reviewer      User         @relation(fields: [reviewerId], references: [id], onDelete: Cascade)
+  privateNote   String?
+  status        ReviewStatus @default(DRAFT)
+  total         Decimal?     @db.Decimal(6, 3)
+  submittedAt   DateTime?    @db.Timestamptz
+  updatedAt     DateTime     @updatedAt @db.Timestamptz
+  scores        ApplicationReviewScore[]
+
+  @@unique([applicationId, reviewerId])
+}
+
+model ApplicationReviewScore {
+  id          String            @id @default(cuid())
+  reviewId    String
+  review      ApplicationReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  criterionId String
+  criterion   Criterion         @relation(fields: [criterionId], references: [id], onDelete: Cascade)
+  score       Int
+
+  @@unique([reviewId, criterionId])
+}
+
+/// GitHub API yanıt önbelleği – servis kesintisinde son veri gösterilir.
+model GithubProfileCache {
+  username  String   @id
+  data      Json
+  etag      String?
+  fetchedAt DateTime @db.Timestamptz
+  status    String   @default("ok")
+}
+
+enum InviteStatus {
+  PENDING
+  CONFIRMED
+  DECLINED
+  EXPIRED
+}
+
+model ParticipationInvite {
+  id            String       @id @default(cuid())
+  eventId       String
+  event         Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  applicationId String       @unique
+  application   Application  @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status        InviteStatus @default(PENDING)
+  deadline      DateTime     @db.Timestamptz
+  fromReserve   Boolean      @default(false)
+  respondedAt   DateTime?    @db.Timestamptz
+  createdAt     DateTime     @default(now()) @db.Timestamptz
+
+  @@index([eventId, status])
+}
+
+// ───────────────────────── Mesajlaşma ─────────────────────────
+
+enum MessageChannel {
+  EMAIL
+  TEAMS
+}
+
+/// Panelden düzenlenebilen şablonlar. eventId null ise varsayılan şablondur.
+model MessageTemplate {
+  id        String         @id @default(cuid())
+  eventId   String?
+  event     Event?         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  channel   MessageChannel
+  key       String
+  subject   String?
+  body      String
+  updatedAt DateTime       @updatedAt @db.Timestamptz
+
+  @@unique([eventId, channel, key])
+}
+
+enum EmailStatus {
+  PENDING
+  SENDING
+  SENT
+  FAILED
+}
+
+/// Giden e-posta kuyruğu: başarısız gönderimler üstel geri çekilmeyle yeniden denenir.
+model EmailMessage {
+  id            String      @id @default(cuid())
+  eventId       String?
+  event         Event?      @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  to            String
+  subject       String
+  html          String
+  text          String
+  templateKey   String?
+  status        EmailStatus @default(PENDING)
+  attempts      Int         @default(0)
+  lastError     String?
+  nextAttemptAt DateTime    @default(now()) @db.Timestamptz
+  sentAt        DateTime?   @db.Timestamptz
+  relatedType   String?
+  relatedId     String?
+  createdAt     DateTime    @default(now()) @db.Timestamptz
+
+  @@index([status, nextAttemptAt])
+  @@index([relatedType, relatedId])
+}
+
+// ───────────────────────── Eğitim, ücret, yoklama ─────────────────────────
+
+enum TrainingStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+model Training {
+  id                 String         @id @default(cuid())
+  eventId            String
+  event              Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  title              String
+  description        String?
+  location           String?
+  startsAt           DateTime       @db.Timestamptz
+  endsAt             DateTime       @db.Timestamptz
+  plannedMinutes     Int
+  actualMinutes      Int?
+  durationApprovedAt DateTime?      @db.Timestamptz
+  durationApprovedBy String?
+  status             TrainingStatus @default(SCHEDULED)
+  createdAt          DateTime       @default(now()) @db.Timestamptz
+  updatedAt          DateTime       @updatedAt @db.Timestamptz
+
+  staff       TrainingStaff[]
+  materials   TrainingMaterial[]
+  questions   TrainingQuestion[]
+  feedbacks   TrainingFeedback[]
+  attendances Attendance[]
+  payouts     Payout[]
+  rateCards   RateCard[]
+
+  @@index([eventId, startsAt])
+}
+
+enum StaffRole {
+  INSTRUCTOR
+  ASSISTANT
+}
+
+model TrainingStaff {
+  id         String    @id @default(cuid())
+  trainingId String
+  training   Training  @relation(fields: [trainingId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role       StaffRole
+
+  @@unique([trainingId, userId])
+  @@index([userId])
+}
+
+enum MaterialType {
+  NOTE
+  SLIDE
+  PDF
+  CODE
+  VIDEO
+  LINK
+}
+
+model TrainingMaterial {
+  id         String       @id @default(cuid())
+  trainingId String
+  training   Training     @relation(fields: [trainingId], references: [id], onDelete: Cascade)
+  uploaderId String
+  uploader   User         @relation(fields: [uploaderId], references: [id], onDelete: Cascade)
+  type       MaterialType
+  title      String
+  body       String?
+  url        String?
+  fileId     String?      @unique
+  file       FileObject?  @relation(fields: [fileId], references: [id])
+  createdAt  DateTime     @default(now()) @db.Timestamptz
+}
+
+model TrainingQuestion {
+  id           String    @id @default(cuid())
+  trainingId   String
+  training     Training  @relation(fields: [trainingId], references: [id], onDelete: Cascade)
+  authorId     String
+  author       User      @relation("QuestionAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  body         String
+  answer       String?
+  answeredById String?
+  answeredBy   User?     @relation("QuestionAnswerer", fields: [answeredById], references: [id], onDelete: SetNull)
+  answeredAt   DateTime? @db.Timestamptz
+  createdAt    DateTime  @default(now()) @db.Timestamptz
+}
+
+model TrainingFeedback {
+  id         String   @id @default(cuid())
+  trainingId String
+  training   Training @relation(fields: [trainingId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating     Int
+  comment    String?
+  createdAt  DateTime @default(now()) @db.Timestamptz
+
+  @@unique([trainingId, userId])
+}
+
+/// Ücret tarifesi. Öncelik: kişi+eğitim > kişi > eğitim > rol varsayılanı.
+model RateCard {
+  id          String    @id @default(cuid())
+  eventId     String
+  event       Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  role        StaffRole
+  userId      String?
+  user        User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  trainingId  String?
+  training    Training? @relation(fields: [trainingId], references: [id], onDelete: Cascade)
+  hourlyRate  Decimal   @db.Decimal(12, 2)
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now()) @db.Timestamptz
+
+  @@index([eventId, role])
+}
+
+enum PayoutStatus {
+  PENDING
+  APPROVED
+  PAID
+}
+
+/// Hakediş: onay anındaki süre ve ücret anlık görüntü olarak saklanır; tarife değişse de korunur.
+model Payout {
+  id              String       @id @default(cuid())
+  eventId         String
+  event           Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  trainingId      String
+  training        Training     @relation(fields: [trainingId], references: [id], onDelete: Cascade)
+  userId          String
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role            StaffRole
+  approvedMinutes Int
+  hourlyRate      Decimal      @db.Decimal(12, 2)
+  amount          Decimal      @db.Decimal(12, 2)
+  status          PayoutStatus @default(PENDING)
+  approvedAt      DateTime?    @db.Timestamptz
+  approvedById    String?
+  paidAt          DateTime?    @db.Timestamptz
+  paymentNote     String?
+  createdAt       DateTime     @default(now()) @db.Timestamptz
+  updatedAt       DateTime     @updatedAt @db.Timestamptz
+  adjustments     PayoutAdjustment[]
+
+  @@unique([trainingId, userId])
+  @@index([eventId, status])
+}
+
+model PayoutAdjustment {
+  id         String   @id @default(cuid())
+  payoutId   String
+  payout     Payout   @relation(fields: [payoutId], references: [id], onDelete: Cascade)
+  oldMinutes Int
+  newMinutes Int
+  oldAmount  Decimal  @db.Decimal(12, 2)
+  newAmount  Decimal  @db.Decimal(12, 2)
+  reason     String
+  actorId    String
+  createdAt  DateTime @default(now()) @db.Timestamptz
+}
+
+enum AttendanceStatus {
+  PRESENT
+  LATE
+  EXCUSED
+  ABSENT
+}
+
+enum AttendanceMethod {
+  QR
+  MANUAL
+}
+
+model Attendance {
+  id          String           @id @default(cuid())
+  trainingId  String
+  training    Training         @relation(fields: [trainingId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status      AttendanceStatus
+  method      AttendanceMethod
+  checkedInAt DateTime         @default(now()) @db.Timestamptz
+  note        String?
+  changes     AttendanceChange[]
+
+  @@unique([trainingId, userId])
+  @@index([userId])
+}
+
+model AttendanceChange {
+  id           String            @id @default(cuid())
+  attendanceId String
+  attendance   Attendance        @relation(fields: [attendanceId], references: [id], onDelete: Cascade)
+  oldStatus    AttendanceStatus?
+  newStatus    AttendanceStatus
+  actorId      String
+  actor        User              @relation(fields: [actorId], references: [id], onDelete: Cascade)
+  reason       String?
+  createdAt    DateTime          @default(now()) @db.Timestamptz
+}
+
+// ───────────────────────── Yaratıcı girdi ve takımlar ─────────────────────────
+
+enum CreativeKind {
+  CONCEPT
+  COLOR
+  SENTENCE
+}
+
+model CreativeInput {
+  id        String       @id @default(cuid())
+  eventId   String
+  event     Event        @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      CreativeKind
+  slot      Int
+  value     String
+  updatedAt DateTime     @updatedAt @db.Timestamptz
+
+  @@unique([eventId, userId, kind, slot])
+}
+
+model Workspace {
+  id       String  @id @default(cuid())
+  eventId  String
+  event    Event   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  name     String
+  capacity Int     @default(4)
+  teams    Team[]
+}
+
+model Team {
+  id          String     @id @default(cuid())
+  eventId     String
+  event       Event      @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  name        String
+  slug        String
+  logoUrl     String?
+  description String?
+  palette     Json       @default("[]")
+  workspaceId String?
+  workspace   Workspace? @relation(fields: [workspaceId], references: [id], onDelete: SetNull)
+  createdAt   DateTime   @default(now()) @db.Timestamptz
+
+  members         TeamMember[]
+  tasks           TeamTask[]
+  devlogs         DevlogPost[]
+  supportRequests SupportRequest[]
+  game            Game?
+  changes         TeamChange[]
+  equipment       EquipmentAllocation[]
+  mediaTags       MediaTag[]
+
+  @@unique([eventId, slug])
+}
+
+/// Yalnızca aktif üyelik satırları tutulur; geçmiş TeamChange tablosundadır.
+model TeamMember {
+  id       String   @id @default(cuid())
+  eventId  String
+  event    Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  teamId   String
+  team     Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category Category
+  joinedAt DateTime @default(now()) @db.Timestamptz
+
+  @@unique([eventId, userId])
+  @@index([teamId])
+}
+
+enum TeamGenerationStatus {
+  PREVIEW
+  APPLIED
+  DISCARDED
+}
+
+model TeamGeneration {
+  id          String               @id @default(cuid())
+  eventId     String
+  event       Event                @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  seed        String
+  config      Json
+  result      Json
+  status      TeamGenerationStatus @default(PREVIEW)
+  createdById String
+  createdAt   DateTime             @default(now()) @db.Timestamptz
+  appliedAt   DateTime?            @db.Timestamptz
+}
+
+model TeamChange {
+  id        String   @id @default(cuid())
+  teamId    String
+  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation("TeamChangeSubject", fields: [userId], references: [id], onDelete: Cascade)
+  action    String
+  reason    String
+  actorId   String
+  createdAt DateTime @default(now()) @db.Timestamptz
+}
+
+// ───────────────────────── Game Jam ─────────────────────────
+
+/// Yarışma teması. revealAt'ten önce hiçbir API yanıtına girmez.
+model JamTheme {
+  id          String   @id @default(cuid())
+  eventId     String   @unique
+  event       Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  revealAt    DateTime @db.Timestamptz
+  createdAt   DateTime @default(now()) @db.Timestamptz
+}
+
+enum TaskStatus {
+  TODO
+  DOING
+  DONE
+}
+
+model TeamTask {
+  id          String     @id @default(cuid())
+  teamId      String
+  team        Team       @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  assigneeId  String?
+  assignee    User?      @relation(fields: [assigneeId], references: [id], onDelete: SetNull)
+  status      TaskStatus @default(TODO)
+  order       Int        @default(0)
+  createdAt   DateTime   @default(now()) @db.Timestamptz
+  updatedAt   DateTime   @updatedAt @db.Timestamptz
+}
+
+model DevlogPost {
+  id        String   @id @default(cuid())
+  teamId    String
+  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  title     String
+  body      String
+  createdAt DateTime @default(now()) @db.Timestamptz
+}
+
+enum SupportStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+}
+
+model SupportRequest {
+  id          String        @id @default(cuid())
+  eventId     String
+  event       Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  teamId      String
+  team        Team          @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  requesterId String
+  requester   User          @relation("SupportRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  assigneeId  String?
+  assignee    User?         @relation("SupportAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  title       String
+  body        String
+  response    String?
+  status      SupportStatus @default(OPEN)
+  createdAt   DateTime      @default(now()) @db.Timestamptz
+  resolvedAt  DateTime?     @db.Timestamptz
+
+  @@index([eventId, status])
+}
+
+model Game {
+  id                String    @id @default(cuid())
+  eventId           String
+  event             Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  teamId            String    @unique
+  team              Team      @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  slug              String    @unique
+  title             String
+  description       String
+  genre             String?
+  engine            String?
+  technologies      String?
+  coverFileId       String?   @unique
+  coverFile         FileObject? @relation("GameCover", fields: [coverFileId], references: [id])
+  trailerUrl        String?
+  repoUrl           String?
+  downloadUrl       String?
+  instructions      String?
+  finalSubmissionId String?   @unique
+  finalSubmission   GameSubmission? @relation("FinalSubmission", fields: [finalSubmissionId], references: [id])
+  finalizedAt       DateTime? @db.Timestamptz
+  isPublished       Boolean   @default(false)
+  publishedAt       DateTime? @db.Timestamptz
+  publishedById     String?
+  createdAt         DateTime  @default(now()) @db.Timestamptz
+  updatedAt         DateTime  @updatedAt @db.Timestamptz
+
+  submissions GameSubmission[] @relation("GameSubmissions")
+  screenshots GameScreenshot[]
+  credits     GameCredit[]
+  evaluations JuryEvaluation[]
+  awards      Award[]
+  votes       PublicVote[]
+
+  @@index([eventId, isPublished])
+}
+
+/// Sürümlü teslimler – her yükleme yeni sürüm, eskiler silinmez.
+model GameSubmission {
+  id            String      @id @default(cuid())
+  gameId        String
+  game          Game        @relation("GameSubmissions", fields: [gameId], references: [id], onDelete: Cascade)
+  version       Int
+  notes         String?
+  buildFileId   String?     @unique
+  buildFile     FileObject? @relation("GameBuild", fields: [buildFileId], references: [id])
+  isHtml5       Boolean     @default(false)
+  html5Prefix   String?
+  submittedById String
+  submittedBy   User        @relation(fields: [submittedById], references: [id], onDelete: Cascade)
+  createdAt     DateTime    @default(now()) @db.Timestamptz
+  finalFor      Game?       @relation("FinalSubmission")
+
+  @@unique([gameId, version])
+}
+
+model GameScreenshot {
+  id     String     @id @default(cuid())
+  gameId String
+  game   Game       @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  fileId String     @unique
+  file   FileObject @relation("GameScreenshot", fields: [fileId], references: [id])
+  order  Int        @default(0)
+}
+
+model GameCredit {
+  id       String @id @default(cuid())
+  gameId   String
+  game     Game   @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roleText String
+
+  @@unique([gameId, userId])
+}
+
+model JuryEvaluation {
+  id          String       @id @default(cuid())
+  gameId      String
+  game        Game         @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  juryId      String
+  jury        User         @relation(fields: [juryId], references: [id], onDelete: Cascade)
+  status      ReviewStatus @default(DRAFT)
+  feedback    String?
+  total       Decimal?     @db.Decimal(6, 3)
+  submittedAt DateTime?    @db.Timestamptz
+  updatedAt   DateTime     @updatedAt @db.Timestamptz
+  scores      JuryScore[]
+
+  @@unique([gameId, juryId])
+}
+
+model JuryScore {
+  id           String         @id @default(cuid())
+  evaluationId String
+  evaluation   JuryEvaluation @relation(fields: [evaluationId], references: [id], onDelete: Cascade)
+  criterionId  String
+  criterion    Criterion      @relation(fields: [criterionId], references: [id], onDelete: Cascade)
+  score        Int
+
+  @@unique([evaluationId, criterionId])
+}
+
+enum AwardSource {
+  JURY
+  PUBLIC_VOTE
+  MANUAL
+}
+
+model AwardCategory {
+  id          String      @id @default(cuid())
+  eventId     String
+  event       Event       @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  source      AwardSource @default(JURY)
+  places      Int         @default(3)
+  order       Int         @default(0)
+  awards      Award[]
+}
+
+model Award {
+  id         String        @id @default(cuid())
+  categoryId String
+  category   AwardCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  gameId     String
+  game       Game          @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  place      Int
+  score      Decimal?      @db.Decimal(6, 3)
+  createdAt  DateTime      @default(now()) @db.Timestamptz
+
+  @@unique([categoryId, place])
+  @@unique([categoryId, gameId])
+}
+
+/// Halkın favorisi: giriş yapmış kullanıcı başına etkinlikte tek oy (DB kısıtı).
+model PublicVote {
+  id        String   @id @default(cuid())
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  gameId    String
+  game      Game     @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ipHash    String?
+  createdAt DateTime @default(now()) @db.Timestamptz
+
+  @@unique([eventId, userId])
+  @@index([gameId])
+}
+
+// ───────────────────────── Duyuru ve bildirim ─────────────────────────
+
+model Announcement {
+  id          String      @id @default(cuid())
+  eventId     String?
+  event       Event?      @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  title       String
+  body        String
+  audience    EventRole[]
+  isPublic    Boolean     @default(false)
+  publishAt   DateTime    @default(now()) @db.Timestamptz
+  sendEmail   Boolean     @default(false)
+  dispatchedAt DateTime?  @db.Timestamptz
+  createdById String
+  createdAt   DateTime    @default(now()) @db.Timestamptz
+
+  @@index([eventId, publishAt])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  body      String
+  link      String?
+  dedupeKey String?
+  readAt    DateTime? @db.Timestamptz
+  createdAt DateTime  @default(now()) @db.Timestamptz
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, readAt])
+}
+
+// ───────────────────────── Medya ─────────────────────────
+
+enum Visibility {
+  PUBLIC
+  EVENT
+}
+
+enum ModerationStatus {
+  VISIBLE
+  HIDDEN
+}
+
+model MediaAlbum {
+  id        String      @id @default(cuid())
+  eventId   String
+  event     Event       @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  title     String
+  createdAt DateTime    @default(now()) @db.Timestamptz
+  items     MediaItem[]
+}
+
+model MediaItem {
+  id         String           @id @default(cuid())
+  eventId    String
+  event      Event            @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  albumId    String?
+  album      MediaAlbum?      @relation(fields: [albumId], references: [id], onDelete: SetNull)
+  uploaderId String
+  uploader   User             @relation(fields: [uploaderId], references: [id], onDelete: Cascade)
+  fileId     String?          @unique
+  file       FileObject?      @relation("MediaFile", fields: [fileId], references: [id])
+  videoUrl   String?
+  caption    String?
+  visibility Visibility       @default(EVENT)
+  status     ModerationStatus @default(VISIBLE)
+  createdAt  DateTime         @default(now()) @db.Timestamptz
+
+  likes    MediaLike[]
+  comments MediaComment[]
+  tags     MediaTag[]
+  reports  MediaReport[]
+
+  @@index([eventId, createdAt])
+}
+
+model MediaLike {
+  id      String    @id @default(cuid())
+  mediaId String
+  media   MediaItem @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  userId  String
+  user    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([mediaId, userId])
+}
+
+model MediaComment {
+  id        String           @id @default(cuid())
+  mediaId   String
+  media     MediaItem        @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  body      String
+  status    ModerationStatus @default(VISIBLE)
+  createdAt DateTime         @default(now()) @db.Timestamptz
+}
+
+model MediaTag {
+  id      String    @id @default(cuid())
+  mediaId String
+  media   MediaItem @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  userId  String?
+  user    User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  teamId  String?
+  team    Team?     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+}
+
+enum ReportStatus {
+  OPEN
+  ACTIONED
+  DISMISSED
+}
+
+model MediaReport {
+  id         String       @id @default(cuid())
+  mediaId    String
+  media      MediaItem    @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  reporterId String
+  reporter   User         @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  reason     String
+  status     ReportStatus @default(OPEN)
+  createdAt  DateTime     @default(now()) @db.Timestamptz
+
+  @@unique([mediaId, reporterId])
+}
+
+// ───────────────────────── Sertifika ─────────────────────────
+
+enum CertificateKind {
+  PARTICIPANT
+  INSTRUCTOR
+  ASSISTANT
+  JURY
+  AWARD
+}
+
+model CertificateTemplate {
+  id        String          @id @default(cuid())
+  eventId   String
+  event     Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  kind      CertificateKind
+  title     String
+  body      String
+  signatory String?
+  accent    String          @default("#D2452E")
+  updatedAt DateTime        @updatedAt @db.Timestamptz
+  certificates Certificate[]
+
+  @@unique([eventId, kind])
+}
+
+model Certificate {
+  id           String              @id @default(cuid())
+  number       String              @unique
+  eventId      String
+  event        Event               @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind         CertificateKind
+  templateId   String?
+  template     CertificateTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  /// Basım anındaki içerik (şablon sonradan değişse de belge aynı kalır)
+  title        String
+  body         String
+  awardKey     String              @default("")
+  issuedAt     DateTime            @default(now()) @db.Timestamptz
+  revokedAt    DateTime?           @db.Timestamptz
+  revokeReason String?
+
+  @@unique([eventId, userId, kind, awardKey])
+}
+
+// ───────────────────────── Bütçe, kaynak, organizasyon ─────────────────────────
+
+enum BudgetType {
+  INCOME
+  EXPENSE
+}
+
+model BudgetItem {
+  id          String     @id @default(cuid())
+  eventId     String
+  event       Event      @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  type        BudgetType
+  category    String
+  description String
+  amount      Decimal    @db.Decimal(12, 2)
+  date        DateTime   @db.Timestamptz
+  sponsorId   String?
+  sponsor     Sponsor?   @relation(fields: [sponsorId], references: [id], onDelete: SetNull)
+  createdAt   DateTime   @default(now()) @db.Timestamptz
+
+  @@index([eventId, type])
+}
+
+model Equipment {
+  id          String                @id @default(cuid())
+  eventId     String
+  event       Event                 @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  name        String
+  serialNo    String?
+  quantity    Int                   @default(1)
+  notes       String?
+  allocations EquipmentAllocation[]
+}
+
+model EquipmentAllocation {
+  id          String    @id @default(cuid())
+  equipmentId String
+  equipment   Equipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+  teamId      String
+  team        Team      @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  quantity    Int       @default(1)
+  allocatedAt DateTime  @default(now()) @db.Timestamptz
+  returnedAt  DateTime? @db.Timestamptz
+}
+
+model MealPlan {
+  id          String   @id @default(cuid())
+  eventId     String
+  event       Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  date        DateTime @db.Timestamptz
+  mealType    String
+  description String
+  headcount   Int
+  cost        Decimal? @db.Decimal(12, 2)
+}
+
+model OrganizerTask {
+  id          String     @id @default(cuid())
+  eventId     String
+  event       Event      @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  assigneeId  String?
+  assignee    User?      @relation(fields: [assigneeId], references: [id], onDelete: SetNull)
+  status      TaskStatus @default(TODO)
+  dueAt       DateTime?  @db.Timestamptz
+  createdAt   DateTime   @default(now()) @db.Timestamptz
+}
+
+// ───────────────────────── Dosyalar ─────────────────────────
+
+enum FileVisibility {
+  PRIVATE
+  PUBLIC
+}
+
+enum FileStatus {
+  PENDING
+  READY
+  REJECTED
+}
+
+enum FilePurpose {
+  TRANSCRIPT
+  AVATAR
+  MATERIAL
+  GAME_BUILD
+  GAME_COVER
+  GAME_SCREENSHOT
+  MEDIA
+  EVENT_ASSET
+  TEAM_LOGO
+}
+
+model FileObject {
+  id           String         @id @default(cuid())
+  key          String         @unique
+  visibility   FileVisibility
+  purpose      FilePurpose
+  status       FileStatus     @default(PENDING)
+  originalName String
+  mimeType     String
+  size         Int
+  sha256       String?
+  ownerId      String?
+  owner        User?          @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  eventId      String?
+  rejectReason String?
+  createdAt    DateTime       @default(now()) @db.Timestamptz
+
+  transcriptOf Application?      @relation("Transcript")
+  material     TrainingMaterial?
+  gameCover    Game?             @relation("GameCover")
+  gameBuild    GameSubmission?   @relation("GameBuild")
+  screenshot   GameScreenshot?   @relation("GameScreenshot")
+  media        MediaItem?        @relation("MediaFile")
+
+  @@index([ownerId, status])
+}

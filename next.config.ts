@@ -1,0 +1,47 @@
+import type { NextConfig } from "next";
+
+const gamesOrigin = process.env.GAMES_ORIGIN ?? "http://localhost:9000";
+const filesUrl = process.env.PUBLIC_FILES_URL ?? "http://localhost:9000";
+const filesOrigin = new URL(filesUrl).origin;
+const isDev = process.env.NODE_ENV !== "production";
+
+/**
+ * Güvenlik başlıkları (OWASP Secure Headers). HTML5 oyunlar yalnızca GAMES_ORIGIN'den iframe ile yüklenir;
+ * ana site hiçbir sitede iframe içine alınamaz (clickjacking).
+ */
+const csp = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  `img-src 'self' data: blob: ${filesOrigin} https://avatars.githubusercontent.com`,
+  `media-src 'self' ${filesOrigin}`,
+  "font-src 'self' data:",
+  `connect-src 'self' ${filesOrigin} ${new URL(process.env.S3_ENDPOINT ?? filesUrl).origin}`,
+  `frame-src ${gamesOrigin} https://www.youtube-nocookie.com`,
+  "frame-ancestors 'none'",
+  "form-action 'self'",
+  "base-uri 'self'",
+  "object-src 'none'",
+  ...(isDev ? [] : ["upgrade-insecure-requests"]),
+].join("; ");
+
+const securityHeaders = [
+  { key: "Content-Security-Policy", value: csp },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), payment=()" },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  ...(isDev ? [] : [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" }]),
+];
+
+const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  serverExternalPackages: ["@node-rs/argon2"],
+  experimental: { serverActions: { bodySizeLimit: "2mb" } },
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
+  },
+};
+
+export default nextConfig;
