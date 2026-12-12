@@ -24,6 +24,8 @@ const getEvent = cache(async (slug: string, preview = false) =>
       faqs: { orderBy: { order: "asc" } },
       sponsors: { orderBy: [{ category: "asc" }, { order: "asc" }] },
       games: { where: { isPublished: true }, take: 6, orderBy: { createdAt: "desc" }, select: { slug: true, title: true, description: true } },
+      // Yalnızca "herkese açık" işaretli ve yayın anı gelmiş (gönderilmiş) duyurular
+      announcements: { where: { isPublic: true, dispatchedAt: { not: null } }, orderBy: [{ pinned: "desc" }, { publishAt: "desc" }], take: 4, select: { id: true, title: true, body: true, publishAt: true, pinned: true } },
     },
   }),
 );
@@ -169,6 +171,20 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
         </div>
       </section>
     ) : null,
+    announcements: e.announcements.length ? (
+      <section key="announcements" aria-labelledby="duyurular" className="mx-auto max-w-6xl px-5 pt-12">
+        <h2 id="duyurular" className="text-3xl font-extrabold">Duyurular</h2>
+        <ul className="mt-5 grid gap-4 md:grid-cols-2">
+          {e.announcements.map((a, i) => (
+            <li key={a.id} className={`rounded-[14px] border-2 border-ink bg-sticky p-4 shadow-hard ${i % 2 ? "rotate-[0.6deg]" : "-rotate-[0.6deg]"}`}>
+              <p className="font-mono text-xs text-muted">{formatDate(a.publishAt, true)}{a.pinned && " · önemli"}</p>
+              <p className="mt-1 font-heading text-xl font-extrabold">{a.title}</p>
+              <p className="mt-2 line-clamp-5 whitespace-pre-line text-sm">{a.body}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ) : null,
     games: e.games.length ? (
       <section key="games" className="mx-auto max-w-6xl px-5 py-12">
         <h2 className="text-3xl font-extrabold">Bu etkinlikte yapılan oyunlar</h2>
@@ -184,7 +200,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
   return (
     <EventThemeScope theme={e.activeTheme}>
       {preview && <p role="status" className="bg-highlight px-5 py-2 text-center font-mono text-sm font-bold text-[#22211f]">ÖN İZLEME · Bu etkinlik taslak; yalnızca organizatörler görebilir.</p>}
-      {layout.map((k) => sections[k])}
+      {(layout.includes("hero") ? layout.flatMap((k) => (k === "hero" ? ["hero", "announcements"] : [k])) : ["announcements", ...layout]).map((k) => sections[k])}
       {(e.contactEmail || e.contactPhone) && (
         <section className="mx-auto max-w-6xl px-5 pb-12">
           <Card><CardTitle as="h2">İletişim</CardTitle><p className="mt-2 text-ink-soft">{e.contactEmail && <a className="underline" href={`mailto:${e.contactEmail}`}>{e.contactEmail}</a>} {e.contactPhone && <span className="ml-3">{e.contactPhone}</span>}</p></Card>
