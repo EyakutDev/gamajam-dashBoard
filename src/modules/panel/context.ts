@@ -47,6 +47,7 @@ export function buildMenu(eventId: string, roles: EventRole[]): MenuItem[] {
     items.push(
       { group: "Eğitmen", href: `${base}/egitmen`, label: "Eğitimlerim" },
       { group: "Eğitmen", href: `${base}/egitmen/hakedis`, label: "Hakedişim" },
+      { group: "Eğitmen", href: `${base}/destek`, label: "Destek masası" },
     );
   }
   if (has("JURY")) items.push({ group: "Jüri", href: `${base}/juri-paneli`, label: "Değerlendirme" });
@@ -65,6 +66,7 @@ export function buildMenu(eventId: string, roles: EventRole[]): MenuItem[] {
       { group: "Jam", href: `${base}/takimlar`, label: "Takımlar" },
       { group: "Jam", href: `${base}/jam`, label: "Jam kontrol" },
       { group: "Jam", href: `${base}/oyunlar`, label: "Oyunlar" },
+      { group: "Jam", href: `${base}/destek`, label: "Destek masası" },
       { group: "Jam", href: `${base}/juri`, label: "Jüri ve ödüller" },
       { group: "İletişim", href: `${base}/duyurular`, label: "Duyurular" },
       { group: "İletişim", href: `${base}/sablonlar`, label: "Mesaj şablonları" },
@@ -82,5 +84,6 @@ export function buildMenu(eventId: string, roles: EventRole[]): MenuItem[] {
     { group: "Etkinlik", href: `${base}/duyuru-panosu`, label: "Duyurular" },
     { group: "Etkinlik", href: `${base}/galeri`, label: "Galeri" },
   );
-  return items;
+  // Birden fazla rolü olan kişide aynı bağlantı iki kez görünmesin
+  return items.filter((it, i) => items.findIndex((x) => x.href === it.href) === i);
 }
