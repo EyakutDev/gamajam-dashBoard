@@ -290,10 +290,10 @@ export async function buildDownloadUrl(gameId: string) {
   return signedUrlFor(g.finalSubmission.buildFileId, user?.id ?? null, g.eventId);
 }
 
-export async function publicGames(opts: { year?: number; q?: string; page?: number }) {
+export async function publicGames(opts: { year?: number; q?: string; page?: number; event?: string }) {
   const where = {
     isPublished: true,
-    ...(opts.year && { event: { year: opts.year } }),
+    event: { status: { in: ["PUBLISHED" as const, "ARCHIVED" as const] }, ...(opts.year && { year: opts.year }), ...(opts.event && { slug: opts.event }) },
     ...(opts.q && { OR: [{ title: { contains: opts.q, mode: "insensitive" as const } }, { genre: { contains: opts.q, mode: "insensitive" as const } }] }),
   };
   const page = Math.max(1, opts.page ?? 1);
