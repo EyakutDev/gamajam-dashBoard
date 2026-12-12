@@ -62,6 +62,13 @@ export async function updateSettingsAction(eventId: string, _: ActionResult, fd:
       jury: { tieBreak: g("jury.tieBreak") },
       voting: { enabled: bool(g("voting.enabled")), startsAt: iso(g("voting.startsAt")), endsAt: iso(g("voting.endsAt")) },
       certificates: { participantRequiresAttendance: bool(g("certificates.participantRequiresAttendance")), participantRequiresSubmission: bool(g("certificates.participantRequiresSubmission")) },
+      reminders: {
+        applicationHoursBefore: num(g("reminders.applicationHoursBefore")),
+        trainingHoursBefore: num(g("reminders.trainingHoursBefore")),
+        submissionHoursBefore: num(g("reminders.submissionHoursBefore")),
+        juryDaily: bool(g("reminders.juryDaily")),
+        email: bool(g("reminders.email")),
+      },
       storage: { userQuotaMb: num(g("storage.userQuotaMb")) },
       integrations: { teamsWebhookUrl: g("integrations.teamsWebhookUrl") ?? null },
     });
