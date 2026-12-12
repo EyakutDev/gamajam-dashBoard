@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { formatDate } from "@/lib/utils";
@@ -40,7 +39,8 @@ export default async function NotificationsPage() {
                 <span className="text-xs text-muted">{formatDate(n.createdAt, true)}</span>
               </div>
               <p className="mt-1 whitespace-pre-line text-sm text-ink-soft">{n.body}</p>
-              {n.link && <Link href={n.link} className="mt-2 inline-block text-sm font-semibold underline">Aç →</Link>}
+              {n.link && <a href={`/panel/bildirimler/ac/${n.id}`} className="mt-2 inline-block text-sm font-semibold underline">Aç →</a>}
+              {!n.readAt && <span className="ml-3 text-xs font-semibold text-accent">Yeni</span>}
             </li>
           ))}
         </ul>
