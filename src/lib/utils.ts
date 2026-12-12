@@ -17,6 +17,9 @@ export function slugify(s: string) {
     .slice(0, 60);
 }
 
+export const formatTime = (d: Date | string) =>
+  new Intl.DateTimeFormat("tr-TR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" }).format(new Date(d));
+
 export const formatDate = (d: Date | string | null | undefined, withTime = false) =>
   d
     ? new Intl.DateTimeFormat("tr-TR", {
