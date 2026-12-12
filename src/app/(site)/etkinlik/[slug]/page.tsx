@@ -65,7 +65,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
 
   const sections: Record<string, React.ReactNode> = {
     hero: (
-      <section key="hero" className="grid-paper relative border-b-2 border-ink" style={e.activeTheme?.coverUrl ? { backgroundImage: `linear-gradient(color-mix(in srgb, var(--bg) 82%, transparent), color-mix(in srgb, var(--bg) 82%, transparent)), url("${encodeURI(e.activeTheme.coverUrl)}")`, backgroundSize: "cover" } : undefined}>
+      <section key="hero" className="grid-paper relative border-b-2 border-ink" style={e.activeTheme?.coverUrl ? { backgroundImage: `linear-gradient(color-mix(in srgb, var(--paper) 82%, transparent), color-mix(in srgb, var(--paper) 82%, transparent)), url("${encodeURI(e.activeTheme.coverUrl)}")`, backgroundSize: "cover" } : undefined}>
         <Doodles seed={`event-${e.slug}`} count={6} />
         <div className="relative mx-auto flex max-w-6xl flex-wrap items-center gap-10 px-5 py-14">
           <div className="flex min-w-0 flex-[999_1_480px] flex-col gap-5">
