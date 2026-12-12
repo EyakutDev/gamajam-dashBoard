@@ -14,7 +14,7 @@ export function GamePlayer({ src, title }: { src: string; title: string }) {
   const box = useRef<HTMLDivElement>(null);
   return (
     <div data-console-capture className="flex flex-col gap-2">
-      <div ref={box} className="relative aspect-video w-full overflow-hidden rounded-[12px] border-2 border-ink bg-ink">
+      <div ref={box} className="relative aspect-video w-full overflow-hidden rounded-[12px] border-2 border-ink bg-[#151413]">
         {on ? (
           <iframe
             src={src}
@@ -26,7 +26,7 @@ export function GamePlayer({ src, title }: { src: string; title: string }) {
             className="absolute inset-0 size-full border-0 bg-black"
           />
         ) : (
-          <button type="button" onClick={() => setOn(true)} className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-bg">
+          <button type="button" onClick={() => setOn(true)} className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-[#f6f1e7] focus-visible:outline-4 focus-visible:-outline-offset-8 focus-visible:outline-[#f2c230]">
             <span className="flex size-20 items-center justify-center rounded-full border-4 border-current text-4xl">▶</span>
             <span className="font-heading text-xl font-extrabold">Tarayıcıda oyna</span>
             <span className="text-xs opacity-80">İzole ortamda çalışır · oturum bilgilerinize erişemez</span>
@@ -41,18 +41,4 @@ export function GamePlayer({ src, title }: { src: string; title: string }) {
       )}
     </div>
   );
-}
-
-/** YouTube tanıtım videosu: yalnızca youtube-nocookie gömülür (izleme çerezi yok). */
-export function youtubeEmbed(url: string | null): string | null {
-  if (!url) return null;
-  try {
-    const u = new URL(url);
-    let id: string | null = null;
-    if (u.hostname === "youtu.be") id = u.pathname.slice(1);
-    else if (/(^|\.)youtube\.com$/.test(u.hostname)) id = u.searchParams.get("v") ?? (u.pathname.startsWith("/embed/") ? u.pathname.split("/")[2] : null);
-    return id && /^[\w-]{6,20}$/.test(id) ? `https://www.youtube-nocookie.com/embed/${id}` : null;
-  } catch {
-    return null;
-  }
 }
