@@ -1,7 +1,11 @@
 import "server-only";
 
 /**
- * Modüllerin zamanlanmış işleri burada toplanır (eğitim hatırlatmaları, sonuç açıklama, sertifika üretimi…).
- * Her iş idempotent olmalıdır.
+ * Modüllerin zamanlanmış işleri burada toplanır (tema açıklama, teslim kesinleştirme, sonuç açıklama…).
+ * Her iş idempotent olmalıdır. Modüller tembel yüklenir: cron dışındaki isteklerin paketine girmez.
  */
-export const cronJobs: Record<string, () => Promise<unknown>> = {};
+export const cronJobs: Record<string, () => Promise<unknown>> = {
+  "jam.theme": async () => (await import("@/modules/jam/control")).announceRevealedThemes(),
+  "jam.autoFinalize": async () => (await import("@/modules/jam/games")).autoFinalize(),
+  "jam.results": async () => (await import("@/modules/jam/jury")).announceResults(),
+};

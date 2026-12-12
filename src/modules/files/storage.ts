@@ -66,6 +66,12 @@ export function publicUrl(key: string) {
   return `/api/files/public/${key}`;
 }
 
+/** HTML5 oyun dosyaları: ana siteden AYRI origin (çerez ve DOM paylaşılmaz). */
+export function gamesUrl(key: string) {
+  const base = env.GAMES_ORIGIN.replace(/\/$/, "");
+  return useS3 ? `${base}/${key}` : `${base}/api/files/public/${key}`;
+}
+
 export async function head(v: FileVisibility, key: string): Promise<{ size: number } | null> {
   try {
     if (useS3) {
