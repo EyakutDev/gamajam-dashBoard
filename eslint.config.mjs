@@ -12,6 +12,15 @@ const compat = new FlatCompat({
 const eslintConfig = [
   ...compat.extends("next/core-web-vitals", "next/typescript"),
   {
+    rules: {
+      // Server action imzası (prevState, formData) gereği kullanılmayan "_" parametreleri
+      "@typescript-eslint/no-unused-vars": ["warn", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
+      // Görseller kullanıcı yüklemesi: depolama (R2/yerel) adresi ortama göre değişir ve
+      // yükleme sırasında boyut/tür doğrulanır; next/image optimizasyon sunucusu kullanılmıyor.
+      "@next/next/no-img-element": "off",
+    },
+  },
+  {
     ignores: [
       "node_modules/**",
       ".next/**",

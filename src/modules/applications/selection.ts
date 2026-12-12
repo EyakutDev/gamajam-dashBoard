@@ -15,6 +15,7 @@ import { queueEmail, sendEmail } from "@/modules/notify/email";
 import { notify } from "@/modules/notify/notifications";
 import { renderMessage } from "@/modules/notify/templates";
 import { teamsChatLink } from "@/modules/notify/teams";
+import { onParticipantLeft } from "@/modules/jam/teams";
 
 export const CATEGORY_LABEL: Record<Category, string> = { PROGRAMMER: "Programcı", DESIGNER: "Tasarımcı" };
 const quotaOf = (e: { quotaProgrammer: number; quotaDesigner: number }, c: Category) => (c === "PROGRAMMER" ? e.quotaProgrammer : e.quotaDesigner);
@@ -212,6 +213,7 @@ async function releaseSeat(inviteId: string, status: "DECLINED" | "EXPIRED", act
     await tx.participationInvite.update({ where: { id: inviteId }, data: { status, respondedAt: new Date() } });
     await tx.application.update({ where: { id: invite.applicationId }, data: { status: "WITHDRAWN" } });
     await tx.eventRoleAssignment.updateMany({ where: { eventId: invite.eventId, userId: invite.userId, role: "PARTICIPANT" }, data: { revokedAt: new Date() } });
+    await onParticipantLeft(invite.eventId, invite.userId, status === "DECLINED" ? "Katılımdan vazgeçti" : "Katılım onayı süresi doldu", actorId, tx);
   });
   await inviteNextReserve(invite.eventId, invite.application.category, actorId);
 }

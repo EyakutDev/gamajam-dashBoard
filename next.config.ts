@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";
 
-const gamesOrigin = process.env.GAMES_ORIGIN ?? "http://localhost:9000";
+const gamesOrigin = new URL(process.env.GAMES_ORIGIN ?? "http://localhost:9000").origin;
 const filesUrl = process.env.PUBLIC_FILES_URL ?? "http://localhost:9000";
 const filesOrigin = new URL(filesUrl).origin;
 const isDev = process.env.NODE_ENV !== "production";
@@ -40,7 +40,8 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["@node-rs/argon2"],
   experimental: { serverActions: { bodySizeLimit: "2mb" } },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    // Yerel sürücüde HTML5 oyunlar uygulama üzerinden (ayrı host adıyla) sunulur; bu yolun kendi CSP'si vardır
+    return [{ source: "/((?!api/files/public/games/).*)", headers: securityHeaders }];
   },
 };
 

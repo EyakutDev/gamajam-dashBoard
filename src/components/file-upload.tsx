@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { finalizeUploadAction, requestUploadAction } from "@/modules/files/actions";
 import { cn } from "@/lib/utils";
 import { useFormResult } from "./ui/form";
@@ -48,6 +48,15 @@ export function FileUpload({
     initial ? { status: "done", progress: 100, file: initial } : { status: "idle", progress: 0 },
   );
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // Form başarıyla gönderilip sıfırlandığında (resetOnSuccess) kullanılmış dosya kimliği de temizlenir
+  useEffect(() => {
+    const form = inputRef.current?.form;
+    if (!form) return;
+    const onReset = () => setState(initial ? { status: "done", progress: 100, file: initial } : { status: "idle", progress: 0 });
+    form.addEventListener("reset", onReset);
+    return () => form.removeEventListener("reset", onReset);
+  }, [initial]);
 
   async function onChange(f: File | undefined) {
     if (!f) return;
