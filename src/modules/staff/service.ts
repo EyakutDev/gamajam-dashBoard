@@ -11,6 +11,7 @@ import { issueToken } from "@/modules/auth/tokens";
 import { queueAndSend } from "@/modules/notify/email";
 import { renderMessage } from "@/modules/notify/templates";
 import { teamsChatLink } from "@/modules/notify/teams";
+import { onParticipantLeft } from "@/modules/jam/teams";
 
 export const ROLE_LABEL: Record<EventRole, string> = {
   ORGANIZER: "Organizatör",
@@ -67,7 +68,11 @@ export async function revokeRole(eventId: string, assignmentId: string, reason: 
     const others = await db.eventRoleAssignment.count({ where: { eventId, role: "ORGANIZER", revokedAt: null, NOT: { userId: actor.id } } });
     if (!others) throw rule("Etkinliğin son organizatörü kendini çıkaramaz.");
   }
-  await db.eventRoleAssignment.update({ where: { id: a.id }, data: { revokedAt: new Date() } });
+  await db.$transaction(async (tx) => {
+    await tx.eventRoleAssignment.update({ where: { id: a.id }, data: { revokedAt: new Date() } });
+    // Katılımcı rolü geri alınınca takım üyeliği ve çalışma alanı erişimi de kalkar (kabul testi 12)
+    if (a.role === "PARTICIPANT") await onParticipantLeft(eventId, a.userId, reason, actor.id, tx);
+  });
   await audit({ actorId: actor.id, eventId, action: "role.revoke", entityType: "User", entityId: a.userId, before: { role: a.role }, reason });
 }
 
