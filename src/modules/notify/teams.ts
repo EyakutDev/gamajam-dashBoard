@@ -15,9 +15,16 @@ export function teamsChatLink(emails: string | string[], message: string) {
   return `https://teams.microsoft.com/l/chat/0/0?users=${encodeURIComponent(users)}&message=${encodeURIComponent(msg)}`;
 }
 
+/** Yalnızca Microsoft'un webhook alan adlarına istek atılır (sunucu taraflı istek sahteciliğine karşı). */
+const TEAMS_HOSTS = [/\.logic\.azure\.com$/, /\.webhook\.office\.com$/, /\.powerplatform\.com$/, /\.powerautomate\.com$/];
+export function isTeamsWebhookHost(hostname: string) {
+  return TEAMS_HOSTS.some((r) => r.test(hostname.toLowerCase()));
+}
+
 export async function postToTeamsChannel(webhookUrl: string, title: string, text: string, link?: string) {
   const url = new URL(webhookUrl);
   if (url.protocol !== "https:") throw new Error("Webhook adresi HTTPS olmalı");
+  if (!isTeamsWebhookHost(url.hostname)) throw new Error("Webhook adresi bir Microsoft Teams/Power Automate adresi olmalı");
   const card = {
     type: "AdaptiveCard",
     $schema: "http://adaptivecards.io/schemas/adaptive-card.json",

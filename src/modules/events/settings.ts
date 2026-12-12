@@ -77,11 +77,28 @@ export const eventSettingsSchema = z.object({
       participantRequiresSubmission: z.boolean().default(true),
     })
     .prefault({}),
+  reminders: z
+    .object({
+      /** Başvuru kapanmadan kaç saat önce, e-postasını doğrulamamış adaylara hatırlatılır */
+      applicationHoursBefore: z.number().int().min(0).max(168).default(24),
+      trainingHoursBefore: z.number().int().min(0).max(168).default(24),
+      submissionHoursBefore: z.number().int().min(0).max(72).default(3),
+      /** Jam bittikten sonra eksik jüri değerlendirmesi için günlük hatırlatma */
+      juryDaily: z.boolean().default(true),
+      email: z.boolean().default(true),
+    })
+    .prefault({}),
   storage: z.object({ userQuotaMb: z.number().int().min(10).max(5000).default(300) }).prefault({}),
   integrations: z
     .object({
       /** Teams kanalı "Workflows" webhook adresi (yalnızca organizatörler görür) */
-      teamsWebhookUrl: z.string().url().startsWith("https://").nullable().default(null),
+      teamsWebhookUrl: z
+        .string()
+        .url()
+        .startsWith("https://")
+        .refine((u) => /\.(logic\.azure|webhook\.office|powerplatform|powerautomate)\.com$/i.test(new URL(u).hostname), "Teams / Power Automate webhook adresi olmalı.")
+        .nullable()
+        .default(null),
     })
     .prefault({}),
 });
