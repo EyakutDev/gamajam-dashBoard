@@ -1117,11 +1117,18 @@ model Announcement {
   isPublic    Boolean     @default(false)
   publishAt   DateTime    @default(now()) @db.Timestamptz
   sendEmail   Boolean     @default(false)
+  /// Etkinliğin Teams kanalına (webhook) da gönderilsin mi
+  postToTeams Boolean     @default(false)
+  pinned      Boolean     @default(false)
   dispatchedAt DateTime?  @db.Timestamptz
+  /// Gönderim özeti: alıcı sayısı, e-posta kuyruğu, Teams sonucu
+  dispatchInfo Json?
   createdById String
   createdAt   DateTime    @default(now()) @db.Timestamptz
+  updatedAt   DateTime    @default(now()) @updatedAt @db.Timestamptz
 
   @@index([eventId, publishAt])
+  @@index([dispatchedAt, publishAt])
 }
 
 model Notification {
