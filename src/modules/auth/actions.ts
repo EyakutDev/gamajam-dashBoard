@@ -10,7 +10,8 @@ export async function loginAction(_: ActionResult, fd: FormData): Promise<Action
   const next = String(fd.get("next") ?? "");
   const res = await runAction(() => auth.login(parse(auth.loginSchema, formToObject(fd))));
   if (!res.ok) return res;
-  const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "/panel";
+  // "//evil" ve "/\evil" tarayıcılarca başka siteye gider: açık yönlendirmeyi engelle
+  const safeNext = /^\/(?![/\\])[^\s]*$/.test(next) ? next : "/panel";
   redirect(res.data?.mustChangePassword ? "/hesap/sifre?zorunlu=1" : safeNext);
 }
 
