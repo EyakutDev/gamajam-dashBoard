@@ -101,6 +101,14 @@ export default async function SettingsPage({ params, searchParams }: { params: P
             <Field name="voting.startsAt" label="Oylama başlangıcı"><Input name="voting.startsAt" type="datetime-local" defaultValue={toLocalInput(s.voting.startsAt)} /></Field>
             <Field name="voting.endsAt" label="Oylama bitişi"><Input name="voting.endsAt" type="datetime-local" defaultValue={toLocalInput(s.voting.endsAt)} /></Field>
           </Section>
+          <Section title="Hatırlatmalar" desc="Zamanlanmış iş bu sürelere göre uygulama içi bildirim (ve isteğe bağlı e-posta) gönderir; her hatırlatma kişi başına bir kez gider.">
+            <Field name="reminders.applicationHoursBefore" label="Başvuru kapanışından önce (saat)" hint="E-postasını doğrulamamış adaylara"><Input name="reminders.applicationHoursBefore" type="number" min={0} max={168} defaultValue={s.reminders.applicationHoursBefore} /></Field>
+            <Field name="reminders.trainingHoursBefore" label="Eğitimden önce (saat)"><Input name="reminders.trainingHoursBefore" type="number" min={0} max={168} defaultValue={s.reminders.trainingHoursBefore} /></Field>
+            <Field name="reminders.submissionHoursBefore" label="Teslim bitişinden önce (saat)" hint="Kesinleştirmemiş takımlara"><Input name="reminders.submissionHoursBefore" type="number" min={0} max={72} defaultValue={s.reminders.submissionHoursBefore} /></Field>
+            <div className="flex items-end"><Checkbox name="reminders.juryDaily" label="Eksik jüri değerlendirmesine günlük hatırlatma" defaultChecked={s.reminders.juryDaily} /></div>
+            <div className="flex items-end"><Checkbox name="reminders.email" label="Hatırlatmaları e-postayla da gönder" defaultChecked={s.reminders.email} /></div>
+            <p className="self-end text-xs text-muted">0 saat = o hatırlatma kapalı.</p>
+          </Section>
           <Section title="Sertifika, depolama ve entegrasyon">
             <Checkbox name="certificates.participantRequiresAttendance" label="Katılım belgesi için devam koşulu gerekir" defaultChecked={s.certificates.participantRequiresAttendance} />
             <Checkbox name="certificates.participantRequiresSubmission" label="Katılım belgesi için oyun teslimi gerekir" defaultChecked={s.certificates.participantRequiresSubmission} />
