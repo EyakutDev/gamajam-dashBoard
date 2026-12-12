@@ -4,6 +4,7 @@ import { logoutAction } from "@/modules/auth/actions";
 import { ThemeToggle } from "./theme-toggle";
 import { buttonClass } from "./ui/button";
 import { NotificationBell } from "./notification-bell";
+import { ConsoleToggle } from "./console/console-shell";
 
 export function Logo() {
   return (
@@ -27,6 +28,7 @@ export async function SiteHeader() {
           <Link href="/sertifika-dogrula" className="hover:text-accent">Belge doğrula</Link>
         </nav>
         <div className="flex items-center gap-2">
+          <ConsoleToggle />
           <ThemeToggle />
           {user ? (
             <>
