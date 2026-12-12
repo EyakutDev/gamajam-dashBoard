@@ -447,8 +447,9 @@ model Criterion {
   order       Int            @default(0)
   isActive    Boolean        @default(true)
 
-  reviewScores ApplicationReviewScore[]
-  juryScores   JuryScore[]
+  reviewScores    ApplicationReviewScore[]
+  juryScores      JuryScore[]
+  awardCategories AwardCategory[]
 
   @@index([eventId, scope])
 }
@@ -1064,9 +1065,14 @@ model AwardCategory {
   name        String
   description String?
   source      AwardSource @default(JURY)
+  /// Yalnızca JURY kaynağında: doluysa sıralama bu tek kritere göre yapılır (ör. "En İyi Görsel").
+  criterionId String?
+  criterion   Criterion?  @relation(fields: [criterionId], references: [id], onDelete: SetNull)
   places      Int         @default(3)
   order       Int         @default(0)
   awards      Award[]
+
+  @@index([eventId])
 }
 
 model Award {
