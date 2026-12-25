@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/modules/auth/session";
 import { hasEventRole } from "@/modules/authz/policy";
+import { SPONSOR_LABEL } from "@/modules/events/labels";
 import { HOME_SECTIONS } from "@/modules/events/service";
 import { formatDate } from "@/lib/utils";
 import { EventThemeScope } from "@/components/event-theme";
@@ -37,7 +38,6 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 
 const DEFAULT_LAYOUT: string[] = [...HOME_SECTIONS];
-const SPONSOR_LABEL = { MAIN: "Ana sponsor", GOLD: "Altın", SILVER: "Gümüş", BRONZE: "Bronz", SUPPORTER: "Destekçi" } as Record<string, string>;
 
 /** Taslak etkinlik yalnızca organizatöre ön izleme olarak gösterilir. */
 async function load(slug: string) {
@@ -54,6 +54,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
   const loaded = await load((await params).slug);
   if (!loaded) notFound();
   const { e, preview } = loaded;
+  if (e.status === "ARCHIVED") redirect(`/arsiv/${e.slug}`);
   const now = new Date();
   const open = e.status === "PUBLISHED" && e.phase === "APPLICATION" && (!e.applicationStart || e.applicationStart <= now) && (!e.applicationEnd || e.applicationEnd > now);
   const saved = (Array.isArray(e.activeTheme?.homeLayout) ? (e.activeTheme!.homeLayout as { key?: string; visible?: boolean }[]) : []).filter((x) => DEFAULT_LAYOUT.includes(x?.key ?? ""));
@@ -74,7 +75,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
           <div className="flex min-w-0 flex-[999_1_480px] flex-col gap-5">
             {e.activeTheme?.logoUrl && <img src={e.activeTheme.logoUrl} alt="" className="h-16 w-auto self-start" />}
             <div className="flex flex-wrap gap-2">
-              <Badge tone={e.status === "ARCHIVED" ? "neutral" : "pine"}>{e.status === "ARCHIVED" ? "Arşiv" : PHASE_LABEL[e.phase]}</Badge>
+              <Badge tone="pine">{PHASE_LABEL[e.phase]}</Badge>
               {e.location && <Badge tone="kraft">{e.location}</Badge>}
             </div>
             <h1 className="text-5xl font-extrabold leading-[1] sm:text-6xl">{e.name}</h1>
@@ -118,7 +119,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
             </li>
           ))}
         </ol>
-        <div className="mt-8"><Journey phase={e.status === "ARCHIVED" ? "COMPLETED" : e.phase} /></div>
+        <div className="mt-8"><Journey phase={e.phase} /></div>
       </section>
     ),
     about: (
