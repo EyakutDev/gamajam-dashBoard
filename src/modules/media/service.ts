@@ -258,11 +258,12 @@ export async function setHidden(id: string, hidden: boolean) {
 }
 export const albumSchema = z.object({ title: z.string().trim().min(2, "En az 2 karakter.").max(80) });
 export async function saveAlbum(eventId: string, title: string, id?: string) {
-  await requireOrganizer(eventId);
+  const me = await requireOrganizer(eventId);
   await writable(eventId);
   if (id) {
     if (!(await db.mediaAlbum.updateMany({ where: { id, eventId }, data: { title } })).count) throw notFound();
-  } else await db.mediaAlbum.create({ data: { eventId, title } });
+  } else id = (await db.mediaAlbum.create({ data: { eventId, title } })).id;
+  await audit({ actorId: me.id, eventId, action: "media.album_save", entityType: "MediaAlbum", entityId: id, after: { title } });
 }
 /** Albüm silinince içindekiler silinmez, albümsüz kalır. */
 export async function deleteAlbum(eventId: string, id: string) {

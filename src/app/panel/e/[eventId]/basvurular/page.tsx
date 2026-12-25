@@ -52,7 +52,7 @@ export default async function ApplicationsPage({ params, searchParams }: { param
       {criteriaCount === 0 && (
         <p className="mb-4 rounded-[12px] border-2 border-kraft bg-kraft/10 p-3 text-sm">Henüz değerlendirme kriteri yok. <Link className="underline" href={`/panel/e/${eventId}/kriterler`}>Kriterleri tanımlayın</Link>.</p>
       )}
-      <form method="get" className="mb-4 flex flex-wrap items-end gap-2" role="search" aria-label="Başvuru filtreleri">
+      <form key={JSON.stringify(f)} method="get" className="mb-4 flex flex-wrap items-end gap-2" role="search" aria-label="Başvuru filtreleri">
         <label className="flex flex-col text-xs font-semibold">Ara
           <input name="q" defaultValue={f.q} placeholder="Ad, no, e-posta, bölüm" className={`${sel} w-56`} />
         </label>
