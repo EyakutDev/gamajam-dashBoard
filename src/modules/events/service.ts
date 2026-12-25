@@ -9,6 +9,7 @@ import { parseLocalDateTime } from "@/lib/time";
 import { requireAdmin } from "@/modules/auth/session";
 import { requireOrganizer } from "@/modules/authz/policy";
 import { eventSettingsSchema, readSettings } from "./settings";
+import { seedCategories } from "@/modules/organization/budget";
 import { readStory, storySchema } from "@/modules/story/content";
 
 const optDate = z.preprocess(parseLocalDateTime, z.date().nullable());
@@ -56,7 +57,7 @@ export async function createEvent(input: z.infer<typeof eventBasicsSchema>, copy
     const src = copyFromId
       ? await tx.event.findUnique({
           where: { id: copyFromId },
-          include: { activeTheme: true, formFields: true, criteria: true, faqs: true, awardCategories: true, certTemplates: true, templates: true, rateCards: { where: { userId: null, trainingId: null } } },
+          include: { activeTheme: true, formFields: true, criteria: true, faqs: true, awardCategories: true, certTemplates: true, templates: true, budgetCategories: true, rateCards: { where: { userId: null, trainingId: null } } },
         })
       : null;
     const event = await tx.event.create({
@@ -81,6 +82,9 @@ export async function createEvent(input: z.infer<typeof eventBasicsSchema>, copy
       if (src.awardCategories.length) await tx.awardCategory.createMany({ data: strip(src.awardCategories) });
       if (src.certTemplates.length) await tx.certificateTemplate.createMany({ data: strip(src.certTemplates).map(({ updatedAt: _u, ...r }) => r) });
       if (src.templates.length) await tx.messageTemplate.createMany({ data: src.templates.map(({ id: _i, updatedAt: _u, ...r }) => ({ ...r, eventId: event.id })) });
+      // Bütçe planı başlangıç noktası olarak taşınır; gelir-gider kayıtları ve sponsorlar taşınmaz
+      if (src.budgetCategories.length) await tx.budgetCategory.createMany({ data: strip(src.budgetCategories) });
+      else await seedCategories(event.id, tx);
       if (src.rateCards.length) await tx.rateCard.createMany({ data: strip(src.rateCards).map(({ createdAt: _c, ...r }) => r) });
     } else {
       await seedDefaults(tx, event.id);
@@ -93,6 +97,7 @@ export async function createEvent(input: z.infer<typeof eventBasicsSchema>, copy
 
 /** Yeni (kopyasız) etkinlik için makul varsayılan kriterler ve ödüller. */
 async function seedDefaults(tx: Prisma.TransactionClient, eventId: string) {
+  await seedCategories(eventId, tx);
   await tx.criterion.createMany({
     data: [
       { eventId, scope: "APPLICATION", name: "Teknik deneyim", weight: 0.35, order: 1 },

@@ -9,6 +9,9 @@ import { buttonClass, type ButtonVariant } from "./button";
 type Action = (prev: ActionResult, fd: FormData) => Promise<ActionResult>;
 const FormState = createContext<ActionResult>(initialActionState);
 const FormPending = createContext(false);
+const FormScope = createContext("");
+/** Aynı sayfadaki formlarda alan kimlikleri çakışmasın diye scope verilirse kimlik "scope-ad" olur. */
+const useFieldId = (name?: string) => { const s = useContext(FormScope); return s && name ? `${s}-${name}` : name; };
 
 /**
  * Server action'ı useActionState ile bağlayan form. Başarı/hata mesajını ve alan hatalarını gösterir.
@@ -22,6 +25,7 @@ export function ActionForm({
   confirm,
   onSuccess,
   id,
+  scope = "",
 }: {
   action: Action;
   children: ReactNode;
@@ -30,6 +34,8 @@ export function ActionForm({
   confirm?: string;
   onSuccess?: (r: ActionResult) => void;
   id?: string;
+  /** Sayfada aynı alan adlarını taşıyan birden çok form varsa benzersiz bir ek */
+  scope?: string;
 }) {
   const [state, formAction, pending] = useActionState(action, initialActionState);
   const ref = useRef<HTMLFormElement>(null);
@@ -47,6 +53,7 @@ export function ActionForm({
   return (
     <FormState.Provider value={state}>
      <FormPending.Provider value={pending}>
+     <FormScope.Provider value={scope}>
       <form
         id={id}
         ref={ref}
@@ -92,6 +99,7 @@ export function ActionForm({
           </div>
         </dialog>
       )}
+     </FormScope.Provider>
      </FormPending.Provider>
     </FormState.Provider>
   );
@@ -154,15 +162,16 @@ export function Field({
 }) {
   const s = useContext(FormState);
   const errors = !s.ok ? s.fieldErrors?.[name] : undefined;
+  const fid = useFieldId(name);
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
-      <label htmlFor={name} className="text-sm font-semibold">
+      <label htmlFor={fid} className="text-sm font-semibold">
         {label} {required && <span className="text-accent" aria-hidden="true">*</span>}
       </label>
       {children}
-      {hint && !errors && <p id={`${name}-hint`} className="text-xs text-ink-soft">{hint}</p>}
+      {hint && !errors && <p id={`${fid}-hint`} className="text-xs text-ink-soft">{hint}</p>}
       {errors && (
-        <p id={`${name}-error`} className="text-xs font-medium text-danger">
+        <p id={`${fid}-error`} className="text-xs font-medium text-danger">
           {errors.join(" ")}
         </p>
       )}
@@ -177,12 +186,13 @@ function useInvalid(name?: string) {
 
 export function Input({ className, name, ...p }: ComponentProps<"input">) {
   const bad = useInvalid(name);
+  const fid = useFieldId(name);
   return (
     <input
-      id={name}
+      id={fid}
       name={name}
       aria-invalid={bad || undefined}
-      aria-describedby={bad ? `${name}-error` : undefined}
+      aria-describedby={bad ? `${fid}-error` : undefined}
       className={cn(inputBase, className)}
       {...p}
     />
@@ -191,13 +201,15 @@ export function Input({ className, name, ...p }: ComponentProps<"input">) {
 
 export function Textarea({ className, name, ...p }: ComponentProps<"textarea">) {
   const bad = useInvalid(name);
-  return <textarea id={name} name={name} aria-invalid={bad || undefined} className={cn(inputBase, "min-h-24", className)} {...p} />;
+  const fid = useFieldId(name);
+  return <textarea id={fid} name={name} aria-invalid={bad || undefined} className={cn(inputBase, "min-h-24", className)} {...p} />;
 }
 
 export function Select({ className, name, children, ...p }: ComponentProps<"select">) {
   const bad = useInvalid(name);
+  const fid = useFieldId(name);
   return (
-    <select id={name} name={name} aria-invalid={bad || undefined} className={cn(inputBase, className)} {...p}>
+    <select id={fid} name={name} aria-invalid={bad || undefined} className={cn(inputBase, className)} {...p}>
       {children}
     </select>
   );

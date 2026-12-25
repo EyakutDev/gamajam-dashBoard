@@ -105,6 +105,7 @@ export default async function SettingsPage({ params, searchParams }: { params: P
             <Field name="reminders.applicationHoursBefore" label="Başvuru kapanışından önce (saat)" hint="E-postasını doğrulamamış adaylara"><Input name="reminders.applicationHoursBefore" type="number" min={0} max={168} defaultValue={s.reminders.applicationHoursBefore} /></Field>
             <Field name="reminders.trainingHoursBefore" label="Eğitimden önce (saat)"><Input name="reminders.trainingHoursBefore" type="number" min={0} max={168} defaultValue={s.reminders.trainingHoursBefore} /></Field>
             <Field name="reminders.submissionHoursBefore" label="Teslim bitişinden önce (saat)" hint="Kesinleştirmemiş takımlara"><Input name="reminders.submissionHoursBefore" type="number" min={0} max={72} defaultValue={s.reminders.submissionHoursBefore} /></Field>
+            <Field name="reminders.taskHoursBefore" label="Organizatör görevinden önce (saat)" hint="Görevin sorumlusuna"><Input name="reminders.taskHoursBefore" type="number" min={0} max={168} defaultValue={s.reminders.taskHoursBefore} /></Field>
             <div className="flex items-end"><Checkbox name="reminders.juryDaily" label="Eksik jüri değerlendirmesine günlük hatırlatma" defaultChecked={s.reminders.juryDaily} /></div>
             <div className="flex items-end"><Checkbox name="reminders.email" label="Hatırlatmaları e-postayla da gönder" defaultChecked={s.reminders.email} /></div>
             <p className="self-end text-xs text-muted">0 saat = o hatırlatma kapalı.</p>

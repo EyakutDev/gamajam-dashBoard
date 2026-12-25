@@ -67,6 +67,7 @@ export async function updateSettingsAction(eventId: string, _: ActionResult, fd:
         applicationHoursBefore: num(g("reminders.applicationHoursBefore")),
         trainingHoursBefore: num(g("reminders.trainingHoursBefore")),
         submissionHoursBefore: num(g("reminders.submissionHoursBefore")),
+        taskHoursBefore: num(g("reminders.taskHoursBefore")),
         juryDaily: bool(g("reminders.juryDaily")),
         email: bool(g("reminders.email")),
       },

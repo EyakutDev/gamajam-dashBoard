@@ -9,7 +9,7 @@ import { queueEmail } from "@/modules/notify/email";
 
 /**
  * Otomatik hatırlatmalar (PDF madde 14): başvuru, kabul onayı (applications/selection.processInvites),
- * eğitim, oyun teslimi ve jüri değerlendirmesi. Süreler etkinlik ayarlarından gelir.
+ * eğitim, oyun teslimi, jüri değerlendirmesi ve organizatör görevleri. Süreler etkinlik ayarlarından gelir.
  * Her hatırlatma kişi başına bir kez gider: bildirim (userId, dedupeKey) benzersiz kısıtı tekilleştirir,
  * e-posta yalnızca bildirim yeni oluştuysa kuyruğa yazılır. Cron aynı anda iki kez çalışsa da tekrar olmaz.
  */
@@ -109,19 +109,31 @@ async function juryReminders(ev: { id: string; jamEnd: Date | null }, s: EventSe
   return n;
 }
 
+/** Son tarihi yaklaşan ve bitmemiş organizatör görevleri: yalnızca sorumlusuna. Son tarih değişirse yeniden hatırlatılır. */
+async function taskReminders(eventId: string, s: EventSettings, now: number) {
+  const h = s.reminders.taskHoursBefore;
+  if (!h) return 0;
+  const tasks = await db.organizerTask.findMany({ where: { eventId, status: { not: "DONE" }, dueAt: { gt: new Date(now), lte: new Date(now + h * H) }, assigneeId: { not: null } }, include: { assignee: { select: userSel } } });
+  let n = 0;
+  for (const t of tasks)
+    n += await remindOnce(eventId, [t.assignee!], { title: `Görevin son tarihi yaklaşıyor: ${t.title}`, body: `Son tarih: ${formatDate(t.dueAt!, true)}`, link: `/panel/e/${eventId}/gorevler?benim=1`, key: `rem:task:${t.id}:${t.dueAt!.toISOString()}` }, s.reminders.email);
+  return n;
+}
+
 /** Cron: yayında/aktif etkinlikler için tüm hatırlatma türleri. */
 export async function runReminders(now = Date.now()) {
   const events = await db.event.findMany({
     where: { status: "PUBLISHED", archivedAt: null },
     select: { id: true, name: true, settings: true, applicationEnd: true, jamEnd: true },
   });
-  const out = { application: 0, training: 0, submission: 0, jury: 0 };
+  const out = { application: 0, training: 0, submission: 0, jury: 0, task: 0 };
   for (const ev of events) {
     const s = readSettings(ev.settings);
     out.application += await applicationReminders(ev, s, now);
     out.training += await trainingReminders(ev.id, s, now);
     out.submission += await submissionReminders(ev, s, now);
     out.jury += await juryReminders(ev, s, now);
+    out.task += await taskReminders(ev.id, s, now);
   }
   return out;
 }

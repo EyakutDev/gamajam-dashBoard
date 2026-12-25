@@ -7,6 +7,14 @@ import { requireOrganizer } from "@/modules/authz/policy";
 import { APP_STATUS_TEXT } from "./labels";
 import { readSettings } from "@/modules/events/settings";
 import { attendanceSummary } from "@/modules/camp/logic";
+import { SPONSOR_LABEL } from "@/modules/events/labels";
+import { getBudget } from "@/modules/organization/budget";
+import { EQUIPMENT_LABEL, mealLabel, SOURCE_HINT, TASK_LABEL, TYPE_LABEL } from "@/modules/organization/defaults";
+import type { Totals } from "@/modules/organization/logic";
+import { listMeals } from "@/modules/organization/meals";
+import { getResources } from "@/modules/organization/resources";
+import { listSponsors } from "@/modules/organization/sponsors";
+import { listOrgTasks } from "@/modules/organization/tasks";
 import type { Column } from "./format";
 
 type Dataset = { sheet: string; rows: unknown[]; cols: Column<never>[] };
@@ -66,6 +74,64 @@ const exporters: Record<string, Exporter> = {
       { header: "Durum", value: (r) => ST[r.status] }, { header: "Düzeltme sayısı", value: (r) => r._count.adjustments }, { header: "Ödeme tarihi", value: (r) => r.paidAt }, { header: "Ödeme notu", value: (r) => r.paymentNote },
     ];
     return { sheet: "Hakedişler", rows, cols: cols as Column<never>[] };
+  },
+  async "budget-report"(eventId) {
+    const { report } = await getBudget(eventId);
+    const total = (type: "INCOME" | "EXPENSE", t: Totals) => ({ type, name: "TOPLAM", source: null, plannedCents: t.planned, actual: t.actual, pending: t.pending, remaining: t.remaining, over: false });
+    const of = (type: "INCOME" | "EXPENSE") => report.categories.filter((c) => c.type === type);
+    const rows = [...of("INCOME"), total("INCOME", report.income), ...of("EXPENSE"), total("EXPENSE", report.expense)];
+    type R = (typeof rows)[number];
+    const cols: Column<R>[] = [
+      { header: "Tür", value: (r) => TYPE_LABEL[r.type] }, { header: "Kategori", value: (r) => r.name, width: 32 }, { header: "Plan (TL)", value: (r) => r.plannedCents / 100 }, { header: "Gerçekleşen (TL)", value: (r) => r.actual / 100 },
+      { header: "Bekleyen (TL)", value: (r) => r.pending / 100 }, { header: "Plana kalan (TL)", value: (r) => (r.plannedCents ? r.remaining / 100 : null) }, { header: "Kaynak", value: (r) => (r.name === "TOPLAM" ? "" : r.source ? SOURCE_HINT[r.source] : "Elle girilir"), width: 34 }, { header: "Uyarı", value: (r) => (r.over ? "Plan aşıldı" : "") },
+    ];
+    return { sheet: "Etkinlik maliyet raporu", rows, cols: cols as Column<never>[] };
+  },
+  async budget(eventId) {
+    const { rows, report } = await getBudget(eventId);
+    const cat = new Map(report.categories.map((c) => [c.id, c.name]));
+    type R = (typeof rows)[number];
+    const cols: Column<R>[] = [
+      { header: "Tarih", value: (r) => r.date }, { header: "Tür", value: (r) => TYPE_LABEL[r.type] }, { header: "Kategori", value: (r) => cat.get(r.categoryId), width: 28 }, { header: "Açıklama", value: (r) => r.description, width: 40 },
+      { header: "Tutar (TL)", value: (r) => r.cents / 100 }, { header: "Durum", value: (r) => (r.status === "ACTUAL" ? "Gerçekleşti" : "Bekliyor") }, { header: "Belge no", value: (r) => r.documentNo }, { header: "Not", value: (r) => r.note, width: 22 },
+    ];
+    return { sheet: "Gelir gider hareketleri", rows, cols: cols as Column<never>[] };
+  },
+  async sponsors(eventId) {
+    const rows = await listSponsors(eventId);
+    type R = (typeof rows)[number];
+    const cols: Column<R>[] = [
+      { header: "Sponsor", value: (r) => r.name, width: 28 }, { header: "Kategori", value: (r) => SPONSOR_LABEL[r.category] }, { header: "Bağlantı", value: (r) => r.url, width: 28 }, { header: "Nakdi destek (TL)", value: (r) => (r.cashAmount ? Number(r.cashAmount) : null) },
+      { header: "Tahsil edilen (TL)", value: (r) => Number(r.collected) }, { header: "Kalan (TL)", value: (r) => Number(r.remaining) }, { header: "Ayni destek", value: (r) => r.inKindDescription, width: 36 }, { header: "Ayni destek tahmini değeri (TL)", value: (r) => (r.inKindValue ? Number(r.inKindValue) : null) },
+    ];
+    return { sheet: "Sponsorlar", rows, cols: cols as Column<never>[] };
+  },
+  async equipment(eventId) {
+    const { equipment } = await getResources(eventId);
+    type R = (typeof equipment)[number];
+    const cols: Column<R>[] = [
+      { header: "Ekipman", value: (r) => r.name, width: 28 }, { header: "Tür", value: (r) => EQUIPMENT_LABEL[r.kind] }, { header: "Seri no", value: (r) => r.serialNo }, { header: "Adet", value: (r) => r.quantity }, { header: "Tahsisli", value: (r) => r.out }, { header: "Depoda", value: (r) => r.available },
+      { header: "Kimde", value: (r) => r.active.map((a) => `${a.team?.name ?? a.workspace?.name} (${a.quantity})`).join(", "), width: 36 }, { header: "Not", value: (r) => r.notes, width: 28 },
+    ];
+    return { sheet: "Ekipman envanteri", rows: equipment, cols: cols as Column<never>[] };
+  },
+  async meals(eventId) {
+    const { items } = await listMeals(eventId);
+    type R = (typeof items)[number];
+    const cols: Column<R>[] = [
+      { header: "Tarih", value: (r) => r.date }, { header: "Öğün", value: (r) => mealLabel(r.mealType) }, { header: "Menü", value: (r) => r.description, width: 36 }, { header: "Yer", value: (r) => r.location }, { header: "Kişi", value: (r) => r.headcount },
+      { header: "Maliyet (TL)", value: (r) => (r.cost ? Number(r.cost) : null) }, { header: "Kişi başı (TL)", value: (r) => (r.cost ? Math.round((Number(r.cost) / r.headcount) * 100) / 100 : null) }, { header: "Durum", value: (r) => (r.isConfirmed ? "Kesinleşti" : "Planlandı") },
+    ];
+    return { sheet: "Yemek ve ikram planı", rows: items, cols: cols as Column<never>[] };
+  },
+  async tasks(eventId) {
+    const { tasks } = await listOrgTasks(eventId);
+    type R = (typeof tasks)[number];
+    const cols: Column<R>[] = [
+      { header: "Görev", value: (r) => r.title, width: 36 }, { header: "Açıklama", value: (r) => r.description, width: 40 }, { header: "Sorumlu", value: (r) => (r.assignee ? `${r.assignee.firstName} ${r.assignee.lastName}` : "Atanmamış") }, { header: "Durum", value: (r) => TASK_LABEL[r.status] },
+      { header: "Son tarih", value: (r) => r.dueAt }, { header: "Bitiş", value: (r) => r.completedAt },
+    ];
+    return { sheet: "Görev dağılımı", rows: tasks, cols: cols as Column<never>[] };
   },
 };
 
