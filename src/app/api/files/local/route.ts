@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { NextResponse, type NextRequest } from "next/server";
+import { GAME_ASSET_TYPES } from "@/modules/files/policy";
 import { localDriver } from "@/modules/files/storage";
 
 /** Yerel geliştirme sürücüsü: imzalı PUT/GET. Üretimde (S3 varken) kapalıdır. */
@@ -23,7 +24,7 @@ export async function GET(req: NextRequest) {
   if (!ok) return NextResponse.json({ error: "Bağlantının süresi dolmuş" }, { status: 403 });
   try {
     const data = await readFile(localDriver.path(ok.v, ok.key));
-    return new NextResponse(data, { headers: { "Content-Type": "application/octet-stream", "Content-Disposition": "inline", "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store" } });
+    return new NextResponse(data, { headers: { "Content-Type": GAME_ASSET_TYPES[ok.key.split(".").pop() ?? ""]?.match(/^(image\/(?!svg)|video\/)/) ? GAME_ASSET_TYPES[ok.key.split(".").pop()!] : "application/octet-stream", "Content-Disposition": "inline", "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store" } });
   } catch {
     return NextResponse.json({ error: "Bulunamadı" }, { status: 404 });
   }

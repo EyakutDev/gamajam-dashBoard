@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { notFound, rule } from "@/lib/errors";
 import { requireAdmin } from "@/modules/auth/session";
+import { removeMedia } from "@/modules/media/service";
 import { deleteObject } from "@/modules/files/storage";
 import { RETENTION as R } from "./policy";
 
@@ -59,7 +60,7 @@ export async function runRetention(now = new Date()) {
   const transcripts = await removeFiles({ transcriptOf: { event: endedBefore(now, R.transcriptDaysAfterEvent) } });
   const orphans = await removeFiles({
     createdAt: { lt: ago(R.orphanUploadDays) },
-    OR: [{ purpose: "TRANSCRIPT", transcriptOf: null }, { status: { in: ["PENDING", "REJECTED"] }, transcriptOf: null, material: null, gameCover: null, gameBuild: null, screenshot: null, media: null }],
+    OR: [{ purpose: "TRANSCRIPT", transcriptOf: null }, { purpose: "MEDIA", media: null }, { status: { in: ["PENDING", "REJECTED"] }, transcriptOf: null, material: null, gameCover: null, gameBuild: null, screenshot: null, media: null }],
   });
   const old = await db.application.findMany({ where: { anonymizedAt: null, transcriptFileId: null, event: endedBefore(now, R.applicationDaysAfterEvent) }, take: BATCH, select: { id: true } });
   if (old.length) await db.$transaction((tx) => anonymizeApplications(tx, old.map((a) => a.id)), { timeout: 30_000 });
@@ -96,6 +97,10 @@ export async function eraseUser(userId: string, reason: string) {
     await tx.notification.deleteMany({ where: { userId } });
     await tx.emailMessage.deleteMany({ where: { to: u.email } });
     await tx.publicVote.updateMany({ where: { userId }, data: { ipHash: null } });
+    await tx.mediaTag.deleteMany({ where: { userId } });
+    await tx.mediaComment.deleteMany({ where: { userId } });
+    await tx.mediaLike.deleteMany({ where: { userId } });
+    await tx.mediaReport.updateMany({ where: { reporterId: userId }, data: { reason: "(silindi)" } });
     await tx.certificate.updateMany({ where: { userId, revokedAt: null }, data: { revokedAt: new Date(), revokedById: admin.id, revokeReason: "Kişinin talebiyle silindi", activeKey: null } });
     await tx.certificate.updateMany({ where: { userId }, data: { holderName: "Silinmiş Kullanıcı", body: "Belge sahibinin talebiyle içeriği silindi." } });
     await tx.auditLog.updateMany({ where: { OR: [{ actorId: userId }, { entityType: "User", entityId: userId }] }, data: { ip: null } });
@@ -103,4 +108,5 @@ export async function eraseUser(userId: string, reason: string) {
     await audit({ actorId: admin.id, action: "user.erase", entityType: "User", entityId: userId, reason }, tx);
   }, { timeout: 30_000 });
   await removeFiles({ id: { in: files } });
+  await removeMedia(await db.mediaItem.findMany({ where: { uploaderId: userId }, select: { id: true, fileId: true } }));
 }
