@@ -7,7 +7,7 @@ const tones = {
   accent: "bg-accent/15 text-accent border-accent/40",
   kraft: "bg-kraft/20 text-kraft border-kraft/40",
   info: "bg-info/15 text-info border-info/40",
-  highlight: "bg-highlight text-[#22211f] border-ink",
+  highlight: "bg-highlight text-[#1b2c25] border-ink",
   danger: "bg-danger/15 text-danger border-danger/40",
 } as const;
 

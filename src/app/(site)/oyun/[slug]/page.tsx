@@ -10,7 +10,7 @@ import { buildDownloadAction, castVoteAction } from "@/modules/jam/actions";
 import { GamePlayer } from "@/components/jam/game-player";
 import { youtubeEmbed } from "@/lib/youtube";
 import { TranscriptButton } from "@/components/transcript-button";
-import { Doodles } from "@/components/sketch/doodles";
+import { PixelBits } from "@/components/story/pixel-art";
 import { ActionForm, SubmitButton } from "@/components/ui/form";
 import { Card, CardTitle, Eyebrow } from "@/components/ui/card";
 import { Badge, Stamp } from "@/components/ui/badge";
@@ -41,7 +41,7 @@ export default async function GamePage({ params }: { params: Promise<{ slug: str
 
   return (
     <div className="relative mx-auto max-w-6xl px-4 py-10">
-      <Doodles seed={g.slug} count={4} />
+      <PixelBits seed={g.slug} count={4} />
       <Link href="/oyunlar" className="text-sm underline">← Tüm oyunlar</Link>
       {!g.isPublished && <p role="status" className="mt-3 rounded-[10px] border-2 border-kraft bg-kraft/10 p-3 text-sm font-semibold">Ön izleme: bu oyun henüz yayımlanmadı, yalnızca takım, organizatör ve jüri görebilir.</p>}
       <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
