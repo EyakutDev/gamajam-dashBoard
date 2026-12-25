@@ -4,9 +4,11 @@ import { formatTime, fullName } from "@/lib/utils";
 import { requirePanelRole } from "@/modules/panel/context";
 import { listTrainings } from "@/modules/camp/trainings";
 import { calendarUrl } from "@/modules/camp/calendar-link";
+import { mealProgram } from "@/modules/organization/meals";
+import { mealLabel } from "@/modules/organization/defaults";
 import { ATT, TrainingStatusBadge } from "@/components/training-bits";
 import { CalendarSubscribe } from "@/components/calendar-subscribe";
-import { EmptyState, PageHeader } from "@/components/ui/card";
+import { Card, CardTitle, EmptyState, PageHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
 export const metadata = { title: "Eğitim programı" };
@@ -16,9 +18,10 @@ const dayKey = (d: Date) => d.toLocaleDateString("tr-TR", { timeZone: "Europe/Is
 export default async function ProgramPage({ params }: { params: Promise<{ eventId: string }> }) {
   const { eventId } = await params;
   const { user } = await requirePanelRole(eventId, "PARTICIPANT");
-  const [list, mine] = await Promise.all([
+  const [list, mine, meals] = await Promise.all([
     listTrainings(eventId),
     db.attendance.findMany({ where: { userId: user.id, training: { eventId } }, select: { trainingId: true, status: true } }),
+    mealProgram(eventId),
   ]);
   const att = new Map(mine.map((a) => [a.trainingId, a.status]));
   const days = new Map<string, typeof list>();
@@ -62,6 +65,20 @@ export default async function ProgramPage({ params }: { params: Promise<{ eventI
         </div>
         <div className="flex flex-col gap-4">
           <CalendarSubscribe url={calendarUrl(eventId, user.id)} />
+          {meals.length > 0 && (
+            <Card>
+              <CardTitle>Yemek ve ikram</CardTitle>
+              <ul className="mt-3 flex flex-col gap-3 text-sm">
+                {meals.map((m) => (
+                  <li key={m.id}>
+                    <p className="font-mono text-xs text-muted">{dayKey(m.date)} · {formatTime(m.date)}</p>
+                    <p><strong>{mealLabel(m.mealType)}</strong> · {m.description}</p>
+                    {m.location && <p className="text-ink-soft">{m.location}</p>}
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
           <Link href={`/panel/e/${eventId}/katilimci/pasaport`} className="underline">Devam durumum (Jam Pasaportu) →</Link>
         </div>
       </div>

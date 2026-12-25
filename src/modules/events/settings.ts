@@ -85,6 +85,8 @@ export const eventSettingsSchema = z.object({
       applicationHoursBefore: z.number().int().min(0).max(168).default(24),
       trainingHoursBefore: z.number().int().min(0).max(168).default(24),
       submissionHoursBefore: z.number().int().min(0).max(72).default(3),
+      /** Organizatör görevinin son tarihinden önce, sorumlusuna */
+      taskHoursBefore: z.number().int().min(0).max(168).default(24),
       /** Jam bittikten sonra eksik jüri değerlendirmesi için günlük hatırlatma */
       juryDaily: z.boolean().default(true),
       email: z.boolean().default(true),

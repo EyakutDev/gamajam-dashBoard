@@ -71,6 +71,7 @@ export async function revokeRole(eventId: string, assignmentId: string, reason: 
   await db.$transaction(async (tx) => {
     await tx.eventRoleAssignment.update({ where: { id: a.id }, data: { revokedAt: new Date() } });
     // Katılımcı rolü geri alınınca takım üyeliği ve çalışma alanı erişimi de kalkar (kabul testi 12)
+    if (a.role === "ORGANIZER") await tx.organizerTask.updateMany({ where: { eventId, assigneeId: a.userId, status: { not: "DONE" } }, data: { assigneeId: null } });
     if (a.role === "PARTICIPANT") await onParticipantLeft(eventId, a.userId, reason, actor.id, tx);
   });
   await audit({ actorId: actor.id, eventId, action: "role.revoke", entityType: "User", entityId: a.userId, before: { role: a.role }, reason });
