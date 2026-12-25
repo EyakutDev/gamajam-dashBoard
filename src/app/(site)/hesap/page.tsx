@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
+import { GITHUB_HINT, githubUrl } from "@/lib/github";
 import { formatDate } from "@/lib/utils";
 import { getCurrentUser } from "@/modules/auth/session";
 import { updateProfileAction } from "@/modules/auth/actions";
@@ -24,7 +25,7 @@ export default async function AccountPage() {
           <Field name="firstName" label="Ad" required><Input name="firstName" defaultValue={u.firstName} /></Field>
           <Field name="lastName" label="Soyad" required><Input name="lastName" defaultValue={u.lastName} /></Field>
           <Field name="phone" label="Telefon"><Input name="phone" defaultValue={u.phone ?? ""} /></Field>
-          <Field name="githubUsername" label="GitHub kullanıcı adı"><Input name="githubUsername" defaultValue={u.githubUsername ?? ""} /></Field>
+          <Field name="githubUsername" label="GitHub profil bağlantısı"><Input name="githubUsername" type="url" inputMode="url" defaultValue={githubUrl(u.githubUsername)} placeholder={GITHUB_HINT} /></Field>
           <Field name="bio" label="Kısa tanıtım" className="sm:col-span-2"><Textarea name="bio" defaultValue={u.bio ?? ""} rows={3} /></Field>
           <p className="text-sm text-ink-soft sm:col-span-2">E-posta: <strong>{u.email}</strong> (değiştirmek için organizatörle iletişime geçin)</p>
           <SubmitButton className="self-start">Kaydet</SubmitButton>

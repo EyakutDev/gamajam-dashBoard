@@ -2,6 +2,7 @@ import "server-only";
 import { Prisma, type Application } from "@prisma/client";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { GITHUB_HINT, parseGithubUrl } from "@/lib/github";
 import { parse } from "@/lib/action";
 import { env } from "@/lib/env";
 import { audit } from "@/lib/audit";
@@ -13,6 +14,7 @@ import { readSettings, type EventSettings } from "@/modules/events/settings";
 import { consumeToken, issueToken, peekToken } from "@/modules/auth/tokens";
 import { queueAndSend } from "@/modules/notify/email";
 import { claimFile } from "@/modules/files/service";
+import { MOTIVATION_MIN } from "./limits";
 import { getFormConfig, type CoreKey } from "./form-fields";
 
 export const VERIFY_HOURS = 48;
@@ -67,11 +69,17 @@ export function buildApplicationSchema(ctx: Pick<Ctx, "form" | "settings">, mode
     gpa: z.preprocess((v) => (typeof v === "string" ? v.replace(",", ".") : v), z.coerce.number({ message: "Not ortalaması girin." }).min(s.selection.minGpa, `Asgari not ortalaması ${s.selection.minGpa}.`).max(4, "En fazla 4.00.")),
     category: z.enum(["PROGRAMMER", "DESIGNER"], { message: "Kategori seçin." }),
     transcriptFileId: mode === "create" ? z.string().min(1, "Transkript yüklemelisiniz.") : z.string().optional(),
-    githubUsername: opt("githubUsername", z.string().trim().regex(/^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,38})$/, "Geçersiz GitHub kullanıcı adı.")),
+    // Aday bağlantı yazar; veritabanında yalnızca kullanıcı adı durur
+    githubUsername: opt("githubUsername", z.string().trim().max(300)).transform((v, c) => {
+      if (!v) return undefined;
+      const name = parseGithubUrl(v);
+      if (!name) c.addIssue({ code: "custom", message: `Profilinin bağlantısını yaz: ${GITHUB_HINT}` });
+      return name ?? undefined;
+    }),
     portfolioUrl: opt("portfolioUrl", z.string().trim().url("Geçerli bir bağlantı girin.").startsWith("http", "http(s) ile başlamalı.")),
     experience: opt("experience", z.string().trim().max(3000)),
     technologies: opt("technologies", z.string().trim().max(1000)),
-    motivation: opt("motivation", z.string().trim().max(3000)),
+    motivation: opt("motivation", z.string().trim().min(MOTIVATION_MIN, `En az ${MOTIVATION_MIN} karakter yaz.`).max(3000)),
     kvkk: mode === "create" ? z.literal("on", { message: "Aydınlatma metnini onaylamalısınız." }) : z.any().optional(),
     extra: z.object(custom).default({}),
   });

@@ -1,5 +1,6 @@
 "use client";
 
+import { parseGithubUrl } from "@/lib/github";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { ActionResult } from "@/lib/action";
@@ -56,7 +57,7 @@ export function StoryApply({ story, vars, initialView, action, check, core, cust
 
   const form = () => root.current?.querySelector("form") ?? null;
   const val = (k: string) => String((form() && new FormData(form()!).get(k)) ?? "").trim();
-  const fill = (t: string, extra: Record<string, string> = {}) => renderTemplate(t, { ...vars, firstName: val("firstName"), github: val("githubUsername"), ...extra });
+  const fill = (t: string, extra: Record<string, string> = {}) => renderTemplate(t, { ...vars, firstName: val("firstName"), github: parseGithubUrl(val("githubUsername")) ?? "", ...extra });
   const text = (k: StoryTextKey, extra?: Record<string, string>) => fill(story.texts[k], extra);
   const talk = useTalk({ who: "kahya", text: renderTemplate(story.texts.defterAsk, vars) });
   const step = steps[at];
@@ -97,8 +98,8 @@ export function StoryApply({ story, vars, initialView, action, check, core, cust
       ["Bölüm", `${picked("departmentId")}, ${picked("classYear")}`, i("postane")],
       ["Not ortalaması", val("gpa"), i("postane")],
     ];
-    if (work.length) rows.push(core.githubUsername.visible ? ["GitHub", val("githubUsername") || "yok", i("atolye")] : ["Deneyim", "yazıldı", i("atolye")]);
-    if (core.motivation.visible) { const m = val("motivation"); rows.push(["Motivasyon", m ? (m.length > 40 ? `${m.slice(0, 40)}…` : m) : "yok", i("ates")]); }
+    if (work.length) rows.push(core.githubUsername.visible ? ["GitHub", parseGithubUrl(val("githubUsername")) ?? "yok", i("atolye")] : ["Deneyim", "yazıldı", i("atolye")]);
+    if (core.motivation.visible) { const m = val("motivation"); rows.push(["Katılma nedeni", m ? (m.length > 40 ? `${m.slice(0, 40)}…` : m) : "yok", i("ates")]); }
     setSummary(rows);
   }
 

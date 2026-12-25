@@ -36,7 +36,7 @@ export default async function PrivacyPage() {
         <Rows head={["Veri", "Neden"]} rows={[
           ["Ad, e-posta, telefon, öğrenci numarası", "Başvurunun sana ait olduğunu doğrulamak, aynı kişinin iki kez başvurmasını önlemek ve sonucu iletmek."],
           ["Fakülte, bölüm, sınıf, not ortalaması, transkript", "Öğrencilik durumunu doğrulamak ve ilan edilen kriterlere göre puanlamak."],
-          ["GitHub adı, portfolyo, deneyim, motivasyon", "İsteğe bağlı alanlar; teknik değerlendirmede kullanılır. GitHub adını yazarsan herkese açık profilin ve depoların GitHub’dan okunur."],
+          ["GitHub bağlantısı, portfolyo, deneyim, katılma nedeni", "Teknik değerlendirmede ve seçimde kullanılır; zorunlu olanlar formda işaretlidir. GitHub bağlantını yazarsan herkese açık profilin ve depoların GitHub’dan okunur."],
           ["Yoklama, takım, oyun, puan, sertifika", "Katılım koşullarını, sonuçları ve belgeleri hazırlamak."],
           ["Galeriye yüklenen fotoğraf, video, yorum ve etiketler", "Etkinliğin ortak albümünü oluşturmak. Fotoğraflardaki konum ve cihaz bilgisi yüklenince silinir; videoların içindeki bilgi silinmez."],
           ["Eğitmenlerin ders saati ve ücreti", "Hakedişi hesaplamak."],

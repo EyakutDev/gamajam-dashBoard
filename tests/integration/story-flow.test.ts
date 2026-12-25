@@ -63,6 +63,19 @@ describe.skipIf(!enabled)("hikâye (entegrasyon)", () => {
     expect(await db.application.count({ where: { eventId } })).toBe(0);
   });
 
+  it("GitHub yalnızca profil bağlantısı olarak alınır; katılma nedeni en az 30 karakterdir", async () => {
+    const check = (k: string, v?: string) => app.checkApplicationFields(slug, v === undefined ? {} : { [k]: v }, [k]);
+    for (const good of ["https://github.com/Ada-L", "github.com/ada", "https://www.github.com/ada/?tab=repositories"]) expect(await check("githubUsername", good)).toEqual({});
+    for (const bad of ["ada", "@ada", "https://github.com/ada/oyun", "https://gitlab.com/ada", "https://github.com.kotu.example/ada", "https://github.com/"]) expect((await check("githubUsername", bad)).githubUsername, bad).toBeTruthy();
+    expect(await check("githubUsername")).toEqual({});
+    expect((await check("motivation", "a".repeat(29))).motivation).toBeTruthy();
+    expect((await check("motivation", ` ${"a".repeat(29)} `)).motivation).toBeTruthy();
+    expect(await check("motivation", "a".repeat(30))).toEqual({});
+    expect((await check("motivation")).motivation).toBeTruthy();
+    const parsed = app.buildApplicationSchema(await app.getApplyContext(slug), "update").safeParse({ firstName: "Ada", lastName: "Test", phone: "05555555555", facultyId: "x", departmentId: "y", classYear: 2, gpa: "3,1", category: "DESIGNER", githubUsername: "https://github.com/ada", motivation: "a".repeat(30) });
+    expect(parsed.success && parsed.data.githubUsername).toBe("ada");
+  });
+
   it("not ortalamasında virgül ve nokta kabul edilir", async () => {
     const gpa = (v: string) => app.checkApplicationFields(slug, { gpa: v }, ["gpa"]);
     expect(await gpa("3,20")).toEqual({});
