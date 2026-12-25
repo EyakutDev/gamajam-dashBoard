@@ -51,6 +51,8 @@ describe.skipIf(!enabled)("hikâye (entegrasyon)", () => {
     made.push(copy.id);
     const c = await db.eventTheme.findFirstOrThrow({ where: { eventId: copy.id } });
     expect(c.story).toEqual(story);
+    // Okunmayan renk çifti kaydedilemez
+    expect(ev.themeSchema.safeParse({ ...theme, textColor: "#C9C2A6", story }).success).toBe(false);
   });
 
   it("durak denetimi yalnızca istenen alanları, gönderimdeki kurallarla bildirir ve kayıt oluşturmaz", async () => {
