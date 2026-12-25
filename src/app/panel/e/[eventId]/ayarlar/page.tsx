@@ -110,6 +110,7 @@ export default async function SettingsPage({ params, searchParams }: { params: P
             <p className="self-end text-xs text-muted">0 saat = o hatırlatma kapalı.</p>
           </Section>
           <Section title="Sertifika, depolama ve entegrasyon">
+            <Checkbox name="certificates.autoIssue" label="Sonuçlar açıklanınca belgeler otomatik düzenlensin" defaultChecked={s.certificates.autoIssue} />
             <Checkbox name="certificates.participantRequiresAttendance" label="Katılım belgesi için devam koşulu gerekir" defaultChecked={s.certificates.participantRequiresAttendance} />
             <Checkbox name="certificates.participantRequiresSubmission" label="Katılım belgesi için oyun teslimi gerekir" defaultChecked={s.certificates.participantRequiresSubmission} />
             <Field name="storage.userQuotaMb" label="Kişi başı depolama kotası (MB)"><Input name="storage.userQuotaMb" type="number" defaultValue={s.storage.userQuotaMb} /></Field>
