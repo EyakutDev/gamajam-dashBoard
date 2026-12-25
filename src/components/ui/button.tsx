@@ -7,8 +7,8 @@ const variants = {
   accent: "bg-accent text-accent-ink border-ink shadow-hard-sm hover:translate-x-px hover:translate-y-px hover:shadow-none",
   outline: "bg-card text-ink border-ink hover:bg-paper",
   ghost: "bg-transparent text-ink border-transparent hover:bg-line",
-  danger: "bg-danger text-white border-ink hover:opacity-90",
-  pine: "bg-pine text-white border-ink hover:opacity-90",
+  danger: "bg-danger text-paper border-ink hover:opacity-90",
+  pine: "bg-pine text-paper border-ink hover:opacity-90",
 } as const;
 
 const sizes = {

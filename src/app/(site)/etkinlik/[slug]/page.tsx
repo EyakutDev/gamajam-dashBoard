@@ -9,6 +9,8 @@ import { SPONSOR_LABEL } from "@/modules/events/labels";
 import { HOME_SECTIONS } from "@/modules/events/service";
 import { formatDate } from "@/lib/utils";
 import { EventThemeScope } from "@/components/event-theme";
+import { PublicPhotos } from "@/components/media/public-photos";
+import { publicMedia } from "@/modules/media/service";
 import { PixelBits } from "@/components/story/pixel-art";
 import { Countdown } from "@/components/sketch/countdown";
 import { Journey, PHASE_LABEL } from "@/components/journey";
@@ -56,6 +58,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
   const { e, preview } = loaded;
   if (e.status === "ARCHIVED") redirect(`/arsiv/${e.slug}`);
   const now = new Date();
+  const photos = preview ? { items: [] } : await publicMedia(e.id, 6, "photo");
   const open = e.status === "PUBLISHED" && e.phase === "APPLICATION" && (!e.applicationStart || e.applicationStart <= now) && (!e.applicationEnd || e.applicationEnd > now);
   const saved = (Array.isArray(e.activeTheme?.homeLayout) ? (e.activeTheme!.homeLayout as { key?: string; visible?: boolean }[]) : []).filter((x) => DEFAULT_LAYOUT.includes(x?.key ?? ""));
   const layout = saved.length ? saved.filter((x) => x.visible).map((x) => x.key!) : DEFAULT_LAYOUT;
@@ -203,6 +206,12 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
     <EventThemeScope theme={e.activeTheme}>
       {preview && <p role="status" className="bg-highlight px-5 py-2 text-center font-mono text-sm font-bold text-[#1b2c25]">ÖN İZLEME · Bu etkinlik taslak; yalnızca organizatörler görebilir.</p>}
       {(layout.includes("hero") ? layout.flatMap((k) => (k === "hero" ? ["hero", "announcements"] : [k])) : ["announcements", ...layout]).map((k) => sections[k])}
+      {photos.items.length > 0 && (
+        <section className="mx-auto max-w-6xl px-5 py-12">
+          <div className="mb-5 flex flex-wrap items-baseline justify-between gap-3"><h2 className="text-3xl font-extrabold">Etkinlikten kareler</h2><Link href={`/etkinlik/${e.slug}/galeri`} className="font-semibold underline">Tüm galeriyi aç</Link></div>
+          <PublicPhotos items={photos.items} />
+        </section>
+      )}
       {(e.contactEmail || e.contactPhone) && (
         <section className="mx-auto max-w-6xl px-5 pb-12">
           <Card><CardTitle as="h2">İletişim</CardTitle><p className="mt-2 text-ink-soft">{e.contactEmail && <a className="underline" href={`mailto:${e.contactEmail}`}>{e.contactEmail}</a>} {e.contactPhone && <span className="ml-3">{e.contactPhone}</span>}</p></Card>
