@@ -216,7 +216,7 @@ export async function finalizeSubmission(teamId: string, submissionId: string) {
 /** Cron: süre bitince kesinleştirilmemiş oyunlarda son sürüm jüri sürümü olur. */
 export async function autoFinalize() {
   const games = await db.game.findMany({
-    where: { finalSubmissionId: null, event: { jamEnd: { lt: new Date() } }, submissions: { some: {} } },
+    where: { finalSubmissionId: null, event: { status: { not: "ARCHIVED" }, jamEnd: { lt: new Date() } }, submissions: { some: {} } },
     select: { id: true, eventId: true, submissions: { orderBy: { version: "desc" }, take: 1, select: { id: true, version: true } } },
   });
   for (const g of games) {
