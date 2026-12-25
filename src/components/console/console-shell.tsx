@@ -8,7 +8,7 @@ import { KEYMAP, PAD, pickNext, type Dir } from "./spatial";
 /**
  * Konsol modu: sitenin genel sayfaları karton prototip bir el konsolunun ekranında gösterilir.
  * - Yalnızca geniş ekranlarda (≥1100×620) çerçeve görünür; mobilde ve dar pencerede site çerçevesiz akar.
- * - Varsayılan açık; tercih çerezde saklanır (sunucu ilk çizimde doğru görünümü verir, sıçrama olmaz).
+ * - Varsayılan kapalı; tercih çerezde saklanır (sunucu ilk çizimde doğru görünümü verir, sıçrama olmaz).
  * - Ekrandaki tuşlar, klavye (oklar, Esc, Q/E/M/T) ve gerçek oyun kumandası (Gamepad API) aynı işleri yapar.
  * - Yazı alanındayken ve açık bir pencere (dialog) varken tuşlar ele geçirilmez; oyun alanları
  *   [data-console-capture] ile tuşları kendine alır.

@@ -6,7 +6,7 @@ import { PHASE_LABEL } from "@/components/journey";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { EmptyState, PageHeader } from "@/components/ui/card";
-import { Doodles } from "@/components/sketch/doodles";
+import { PixelBits } from "@/components/story/pixel-art";
 
 export const metadata = { title: "Panelim" };
 
@@ -24,8 +24,8 @@ export default async function PanelHome({ searchParams }: { searchParams: Promis
   const events = await listEventsForUser(user.id, admin);
   const { hosgeldin } = await searchParams;
   return (
-    <div className="grid-paper relative flex-1">
-      <Doodles seed="panel-home" count={6} />
+    <div className="relative flex-1">
+      <PixelBits seed="panel-home" count={6} />
       <div className="relative mx-auto max-w-5xl px-5 py-10">
         {hosgeldin && <p role="status" className="mb-6 rounded-lg border-2 border-pine bg-pine/10 px-4 py-3 font-semibold text-pine">Hesabın etkinleştirildi. Hoş geldin, {user.firstName}!</p>}
         <PageHeader

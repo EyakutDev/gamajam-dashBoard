@@ -2,7 +2,8 @@ import { db } from "@/lib/db";
 import { formatDate } from "@/lib/utils";
 import { requirePanelRole } from "@/modules/panel/context";
 import { activateThemeAction, saveThemeAction } from "@/modules/events/actions";
-import { ActionForm, Checkbox, Field, Input, Select, SubmitButton } from "@/components/ui/form";
+import { BOX_MAX, readStory, STORY_KEYS, STORY_TEXTS, STORY_VARS } from "@/modules/story/content";
+import { ActionForm, Checkbox, Field, Input, Select, SubmitButton, Textarea } from "@/components/ui/form";
 import { Card, CardTitle, PageHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -10,18 +11,18 @@ import { Button, ButtonLink } from "@/components/ui/button";
 export const metadata = { title: "Görsel tema" };
 
 const SECTIONS: Record<string, string> = {
-  hero: "Kapak ve başlık", intro: "Kısa tanıtım", countdown: "Geri sayım", journey: "Yolculuk haritası", trainers: "Eğitmenler",
-  organizers: "Organizatörler", sponsors: "Sponsorlar", games: "Oyunlar", faq: "SSS",
+  hero: "Kapak ve başlık", timeline: "Takvim ve yolculuk", about: "Kısa bilgiler", rules: "Kurallar", faq: "SSS", sponsors: "Sponsorlar", games: "Oyunlar",
 };
+const GROUPS = [...new Set(STORY_KEYS.map((k) => STORY_TEXTS[k].group))];
 
 export default async function ThemePage({ params }: { params: Promise<{ eventId: string }> }) {
   const { eventId } = await params;
   const { event } = await requirePanelRole(eventId, "ORGANIZER");
   const versions = await db.eventTheme.findMany({ where: { eventId }, orderBy: { version: "desc" } });
   const t = event.activeTheme ?? versions[0];
-  const layout = ((t?.homeLayout as { key: string; visible: boolean }[]) ?? []).length
-    ? (t!.homeLayout as { key: string; visible: boolean }[])
-    : Object.keys(SECTIONS).map((key) => ({ key, visible: true }));
+  const saved = ((t?.homeLayout as { key: string; visible: boolean }[]) ?? []).filter((l) => l.key in SECTIONS);
+  const layout = saved.length ? saved : Object.keys(SECTIONS).map((key) => ({ key, visible: true }));
+  const story = readStory(t?.story);
   const missing = Object.keys(SECTIONS).filter((k) => !layout.some((l) => l.key === k)).map((key) => ({ key, visible: false }));
   const rows = [...layout, ...missing];
 
@@ -54,12 +55,12 @@ export default async function ThemePage({ params }: { params: Promise<{ eventId:
             <div className="grid gap-4 sm:grid-cols-2">
               <Field name="headingFont" label="Başlık yazı tipi">
                 <Select name="headingFont" defaultValue={t?.headingFont}>
-                  {["Bricolage Grotesque", "Inter", "JetBrains Mono", "Caveat", "Serif"].map((f) => <option key={f}>{f}</option>)}
+                  {["Jersey 10", "Atkinson Hyperlegible", "Bricolage Grotesque", "Inter", "JetBrains Mono", "Caveat", "Serif"].map((f) => <option key={f}>{f}</option>)}
                 </Select>
               </Field>
               <Field name="bodyFont" label="Metin yazı tipi">
                 <Select name="bodyFont" defaultValue={t?.bodyFont}>
-                  {["Inter", "Bricolage Grotesque", "Serif"].map((f) => <option key={f}>{f}</option>)}
+                  {["Atkinson Hyperlegible", "Inter", "Bricolage Grotesque", "Serif"].map((f) => <option key={f}>{f}</option>)}
                 </Select>
               </Field>
               <Field name="logoUrl" label="Logo adresi" hint="Medya bölümüne yüklediğiniz görselin bağlantısı"><Input name="logoUrl" type="url" defaultValue={t?.logoUrl ?? ""} /></Field>
@@ -67,7 +68,7 @@ export default async function ThemePage({ params }: { params: Promise<{ eventId:
               <Field name="backgroundUrl" label="Arka plan görseli adresi"><Input name="backgroundUrl" type="url" defaultValue={t?.backgroundUrl ?? ""} /></Field>
             </div>
             <fieldset className="rounded-[12px] border-2 border-line-strong p-4">
-              <legend className="px-2 font-heading font-extrabold">Ana sayfa düzeni</legend>
+              <legend className="px-2 font-heading font-extrabold">Etkinlik sayfası düzeni</legend>
               <p className="mb-3 text-sm text-ink-soft">Bölümlerin sırasını numarayla, görünürlüğünü kutucukla belirleyin.</p>
               <ul className="grid gap-2 sm:grid-cols-2">
                 {rows.map((r, i) => (
@@ -78,6 +79,24 @@ export default async function ThemePage({ params }: { params: Promise<{ eventId:
                   </li>
                 ))}
               </ul>
+            </fieldset>
+            <fieldset className="rounded-[12px] border-2 border-line-strong p-4">
+              <legend className="px-2 font-heading font-extrabold">Hikâye</legend>
+              <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
+                <Field name="story.town" label="Kasabanın adı" hint="İstasyon tabelasında yazar"><Input name="story.town" defaultValue={story.town} maxLength={18} /></Field>
+                <div className="pb-6"><Checkbox name="story.enabled" label="Hikâyeli görünüm açık (kapalıysa herkes düz formu ve düz ana sayfayı görür)" defaultChecked={story.enabled} /></div>
+              </div>
+              <p className="mt-2 text-sm text-ink-soft">Her satır ayrı bir konuşma kutusudur, en fazla {BOX_MAX} karakter. Kullanılabilen değişkenler: {STORY_VARS.map((v) => `{{${v}}}`).join(" ")}</p>
+              {GROUPS.map((g) => (
+                <details key={g} className="mt-3 border-t border-line-strong pt-3">
+                  <summary className="cursor-pointer font-semibold">{g}</summary>
+                  <div className="mt-3 grid gap-4 sm:grid-cols-2">
+                    {STORY_KEYS.filter((k) => STORY_TEXTS[k].group === g).map((k) => (
+                      <Field key={k} name={`story.texts.${k}`} label={STORY_TEXTS[k].label}><Textarea name={`story.texts.${k}`} defaultValue={story.texts[k]} rows={STORY_TEXTS[k].boxes > 1 ? 6 : 3} /></Field>
+                    ))}
+                  </div>
+                </details>
+              ))}
             </fieldset>
             <SubmitButton variant="accent" className="self-start">Yeni sürüm olarak kaydet</SubmitButton>
           </ActionForm>
