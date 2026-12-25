@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { finalizeUploadAction, requestUploadAction } from "@/modules/files/actions";
 import { cn } from "@/lib/utils";
 import { useFormResult } from "./ui/form";
@@ -82,7 +82,8 @@ export function FileUpload({
     }
   }
 
-  const id = `upload-${name}`;
+  const uid = useId();
+  const id = `upload-${name}${uid}`;
   const form = useFormResult();
   const fieldError = !form.ok ? form.fieldErrors?.[name]?.join(" ") : undefined;
   return (

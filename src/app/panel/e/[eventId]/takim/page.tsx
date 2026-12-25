@@ -3,6 +3,7 @@ import { formatDate, fullName } from "@/lib/utils";
 import { getWorkspace } from "@/modules/jam/workspace";
 import { teamFeedback } from "@/modules/jam/jury";
 import { CATEGORY_LABEL } from "@/modules/jam/teams";
+import { teamResources } from "@/modules/organization/resources";
 import { or404, resolveTeamId } from "@/modules/jam/page-helpers";
 import {
   addDevlogAction, createSupportAction, createTaskAction, deleteDevlogAction, deleteTaskAction, saveRepoAction, updateTaskAction, updateTeamProfileAction,
@@ -23,6 +24,16 @@ const COLS = [
 ] as const;
 const SUPPORT = { OPEN: ["Açık", "accent"], IN_PROGRESS: ["İlgileniliyor", "info"], RESOLVED: ["Çözüldü", "pine"] } as const;
 
+function GearList({ title, items }: { title: string; items: Awaited<ReturnType<typeof teamResources>>["own"] }) {
+  if (!items.length) return null;
+  return (
+    <div className="mt-3 text-sm">
+      <p className="font-semibold">{title}</p>
+      <ul>{items.map((a) => <li key={a.id}>{a.quantity} × {a.equipment.name}{a.equipment.serialNo && <span className="font-mono text-xs text-muted"> · {a.equipment.serialNo}</span>}</li>)}</ul>
+    </div>
+  );
+}
+
 export default async function TeamPage({ params, searchParams }: { params: Promise<{ eventId: string }>; searchParams: Promise<{ t?: string }> }) {
   const { eventId } = await params;
   const { t } = await searchParams;
@@ -39,6 +50,7 @@ export default async function TeamPage({ params, searchParams }: { params: Promi
     );
 
   const w = await or404(getWorkspace(teamId));
+  const place = await teamResources(teamId);
   const feedback = await teamFeedback(teamId);
   const q = w.asOrganizer && t ? `?t=${teamId}` : "";
   const B = `/panel/e/${eventId}`;
@@ -177,6 +189,15 @@ export default async function TeamPage({ params, searchParams }: { params: Promi
               ))}
             </ul>
           </Card>
+
+          {(place.workspace || place.own.length > 0) && (
+            <Card>
+              <CardTitle as="h3">Yeriniz ve ekipmanınız</CardTitle>
+              <p className="mt-2 text-sm">{place.workspace ? <>Çalışma alanı: <strong>{place.workspace}</strong></> : "Çalışma alanınız henüz belirlenmedi."}</p>
+              <GearList title="Takımınıza ayrılan" items={place.own} />
+              <GearList title="Alanda ortak kullanılan" items={place.shared} />
+            </Card>
+          )}
 
           <Card>
             <CardTitle as="h3">İlham panosu</CardTitle>
