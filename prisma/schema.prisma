@@ -224,6 +224,7 @@ model Event {
   media           MediaItem[]
   certTemplates   CertificateTemplate[]
   certificates    Certificate[]
+  budgetCategories BudgetCategory[]
   budgetItems     BudgetItem[]
   equipment       Equipment[]
   workspaces      Workspace[]
@@ -305,8 +306,12 @@ model Sponsor {
   category          SponsorCategory @default(SUPPORTER)
   cashAmount        Decimal?        @db.Decimal(12, 2)
   inKindDescription String?
+  /// Ayni desteğin tahmini değeri; nakit bakiyeye girmez, raporda ayrı gösterilir
+  inKindValue       Decimal?        @db.Decimal(12, 2)
   order             Int             @default(0)
   budgetItems       BudgetItem[]
+
+  @@index([eventId])
 }
 
 // ───────────────────────── Başvuru ve seçim ─────────────────────────
@@ -807,8 +812,12 @@ model Workspace {
   eventId  String
   event    Event   @relation(fields: [eventId], references: [id], onDelete: Cascade)
   name     String
+  /// Kişi sayısı
   capacity Int     @default(4)
   teams    Team[]
+  equipment EquipmentAllocation[]
+
+  @@unique([eventId, name])
 }
 
 model Team {
@@ -1323,20 +1332,55 @@ enum BudgetType {
   EXPENSE
 }
 
+/// Tutarı elle girilmeyen kategoriler: satırlar sponsor tahsilatı, hakediş ya da yemek planından gelir
+enum BudgetSource {
+  SPONSOR
+  PAYOUT
+  MEAL
+}
+
+model BudgetCategory {
+  id      String        @id @default(cuid())
+  eventId String
+  event   Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  type    BudgetType
+  name    String
+  planned Decimal       @default(0) @db.Decimal(12, 2)
+  source  BudgetSource?
+  order   Int           @default(0)
+  items   BudgetItem[]
+
+  @@unique([eventId, type, name])
+  @@unique([eventId, source])
+}
+
 model BudgetItem {
   id          String     @id @default(cuid())
   eventId     String
   event       Event      @relation(fields: [eventId], references: [id], onDelete: Cascade)
   type        BudgetType
-  category    String
+  categoryId  String
+  category    BudgetCategory @relation(fields: [categoryId], references: [id], onDelete: NoAction)
   description String
+  /// Fatura, fiş ya da dekont numarası
+  documentNo  String?
   amount      Decimal    @db.Decimal(12, 2)
   date        DateTime   @db.Timestamptz
   sponsorId   String?
   sponsor     Sponsor?   @relation(fields: [sponsorId], references: [id], onDelete: SetNull)
   createdAt   DateTime   @default(now()) @db.Timestamptz
 
-  @@index([eventId, type])
+  @@index([eventId, date])
+  @@index([categoryId])
+  @@index([sponsorId])
+}
+
+enum EquipmentKind {
+  COMPUTER
+  PERIPHERAL
+  AV
+  NETWORK
+  OTHER
 }
 
 model Equipment {
@@ -1344,21 +1388,31 @@ model Equipment {
   eventId     String
   event       Event                 @relation(fields: [eventId], references: [id], onDelete: Cascade)
   name        String
+  kind        EquipmentKind         @default(COMPUTER)
   serialNo    String?
   quantity    Int                   @default(1)
   notes       String?
   allocations EquipmentAllocation[]
+
+  @@unique([eventId, serialNo])
 }
 
 model EquipmentAllocation {
   id          String    @id @default(cuid())
   equipmentId String
   equipment   Equipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
-  teamId      String
-  team        Team      @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  /// Hedef takım ya da çalışma alanıdır; tam olarak biri dolu olmalı (veritabanı CHECK kısıtı)
+  teamId      String?
+  team        Team?      @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  workspaceId String?
+  workspace   Workspace? @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   quantity    Int       @default(1)
   allocatedAt DateTime  @default(now()) @db.Timestamptz
   returnedAt  DateTime? @db.Timestamptz
+
+  @@index([equipmentId, returnedAt])
+  @@index([teamId])
+  @@index([workspaceId])
 }
 
 model MealPlan {
@@ -1368,8 +1422,13 @@ model MealPlan {
   date        DateTime @db.Timestamptz
   mealType    String
   description String
+  location    String?
   headcount   Int
   cost        Decimal? @db.Decimal(12, 2)
+  /// Kesinleşen maliyet bütçede gerçekleşen, kesinleşmeyen beklenen gider sayılır
+  isConfirmed Boolean  @default(false)
+
+  @@index([eventId, date])
 }
 
 model OrganizerTask {
@@ -1383,6 +1442,9 @@ model OrganizerTask {
   status      TaskStatus @default(TODO)
   dueAt       DateTime?  @db.Timestamptz
   createdAt   DateTime   @default(now()) @db.Timestamptz
+  completedAt DateTime?  @db.Timestamptz
+
+  @@index([eventId, status])
 }
 
 // ───────────────────────── Dosyalar ─────────────────────────
