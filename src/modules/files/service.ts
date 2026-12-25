@@ -44,7 +44,7 @@ export async function requestUpload(input: z.infer<typeof requestUploadSchema>) 
   let nonce: string | null = null;
   if (!user) {
     if (!ANON_PURPOSES.includes(input.purpose)) throw forbidden("Dosya yüklemek için giriş yapmalısınız.");
-    await enforce(`upload:anon:${ip}`, 20, 3600);
+    await enforce(`upload:anon:${ip}`, 600, 3600); // kampüs tek IP’den çıkabilir
     nonce = await uploadNonce(true);
   } else {
     await enforce(`upload:user:${user.id}`, 120, 3600);
