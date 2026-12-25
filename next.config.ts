@@ -38,6 +38,8 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ["@node-rs/argon2"],
+  // Belge PDF'inin yazı tipleri çalışma anında diskten okunur; sunucusuz pakete eklenmeli
+  outputFileTracingIncludes: { "/api/belge/**": ["./src/assets/fonts/*.ttf"] },
   experimental: { serverActions: { bodySizeLimit: "2mb" } },
   async headers() {
     // Yerel sürücüde HTML5 oyunlar uygulama üzerinden (ayrı host adıyla) sunulur; bu yolun kendi CSP'si vardır
