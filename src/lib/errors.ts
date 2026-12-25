@@ -55,6 +55,8 @@ export function isUniqueViolation(e: unknown): boolean {
 export function toSafeError(e: unknown): AppError {
   if (e instanceof AppError) return e;
   if (isUniqueViolation(e)) return conflict("Bu kayıt zaten mevcut.");
+  // Arşiv kilidi veritabanı tetikleyicisinden gelir (migration: archive_guard)
+  if (e instanceof Error && e.message.includes("ARCHIVED_EVENT")) return rule("Arşivlenmiş etkinliğin kayıtları değiştirilemez.");
   // Ayrıntılar yalnızca sunucu loguna gider; kullanıcıya genel mesaj.
   console.error("[unexpected]", e instanceof Error ? `${e.name}: ${e.message}` : e);
   return new AppError("INTERNAL", "Beklenmeyen bir hata oluştu. Lütfen tekrar deneyin.");

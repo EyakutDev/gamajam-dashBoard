@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { formatDate } from "@/lib/utils";
 import { getCurrentUser } from "@/modules/auth/session";
 import { searchUsers } from "@/modules/admin/service";
-import { addDepartmentAction, addFacultyAction, toggleDepartmentAction, toggleFacultyAction, userActiveAction, userAdminAction } from "@/modules/admin/actions";
+import { addDepartmentAction, addFacultyAction, eraseUserAction, toggleDepartmentAction, toggleFacultyAction, userActiveAction, userAdminAction } from "@/modules/admin/actions";
 import { createEventAction } from "@/modules/events/actions";
 import { EventBasicsFields } from "@/components/event-basics-form";
 import { ActionForm, Field, Input, Select, SubmitButton } from "@/components/ui/form";
@@ -81,6 +81,14 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                       <input type="hidden" name="admin" value={u.systemRole === "ADMIN" ? "0" : "1"} />
                       <SubmitButton size="sm" variant="outline">{u.systemRole === "ADMIN" ? "Yöneticiliği kaldır" : "Yönetici yap"}</SubmitButton>
                     </ActionForm>
+                    {u.systemRole !== "ADMIN" && !u.email.endsWith("@anonim.invalid") && (
+                      <ActionForm action={eraseUserAction} className="flex gap-2" confirm={`${u.firstName} ${u.lastName} kişisinin adı, iletişim bilgileri, başvuru içeriği ve transkriptleri kalıcı olarak silinecek, belgeleri iptal edilecek. Geri alınamaz.`}>
+                        <input type="hidden" name="userId" value={u.id} />
+                        <label className="sr-only" htmlFor={`d-${u.id}`}>Silme gerekçesi</label>
+                        <input id={`d-${u.id}`} name="reason" placeholder="Talep notu" required className="w-32 rounded-lg border-2 border-ink bg-card px-2 text-sm" />
+                        <SubmitButton size="sm" variant="danger">Verilerini sil</SubmitButton>
+                      </ActionForm>
+                    )}
                   </div>
                 </Td>
               </tr>

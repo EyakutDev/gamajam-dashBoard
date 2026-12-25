@@ -20,7 +20,8 @@ vi.mock("@/modules/auth/session", () => ({
     return current;
   },
 }));
-vi.mock("@/lib/request", () => ({ requestMeta: async () => ({ ip: "10.0.0.1", userAgent: "vitest" }) }));
+// Her koşu kendi IP'sinden gelir; aksi hâlde art arda koşular saatlik oy sınırını doldurur
+vi.mock("@/lib/request", () => { const ip = `10.${Date.now() % 250}.${Math.floor(Math.random() * 250)}.1`; return { requestMeta: async () => ({ ip, userAgent: "vitest" }) }; });
 
 describe.skipIf(!enabled)("jam akışı (entegrasyon)", () => {
   type Db = typeof import("@/lib/db")["db"];

@@ -135,6 +135,14 @@ h1, h2, h3, h4 {
 .story-panel input:not([type="checkbox"], [type="radio"], [type="file"]), .story-panel select, .story-panel textarea { border-color: #6d8c7d; }
 .story-panel label:has(input[type="radio"]:checked) { color: #14211c; box-shadow: none; }
 .story-panel label:has(input[type="radio"]:checked) span { color: #14211c; }
+/* Etkinliğin kendi zemini ve metin rengi. Koyu temada zemin sitenindir; etkinlikten yalnızca vurgu renkleri kalır. */
+html:not(.dark) .event-scope {
+  --paper: var(--event-bg); --ink: var(--event-ink);
+  --card: color-mix(in srgb, var(--event-bg) 30%, #fff);
+  --ink-soft: color-mix(in srgb, var(--event-ink) 85%, var(--event-bg)); --muted: color-mix(in srgb, var(--event-ink) 75%, var(--event-bg));
+  --line: color-mix(in srgb, var(--event-ink) 12%, var(--event-bg)); --line-strong: color-mix(in srgb, var(--event-ink) 30%, var(--event-bg));
+  color: var(--ink); background: var(--paper);
+}
 /* Sarı tarih bandı iki temada da aynıdır */
 .story-dates { --ink: #1b2c25; --muted: #3d4a2c; --paper: #fffbef; color: #1b2c25; background: #f2b134; border-color: #1b2c25; }
 .story-face { width: 104px; height: 104px; image-rendering: pixelated; background: #466356; box-shadow: inset 0 0 0 3px #14211c; grid-row: span 2; }
@@ -151,9 +159,7 @@ h1, h2, h3, h4 {
 @media (max-width: 640px) {
   .story { min-height: calc(100dvh - 102px); }
   .story-panel { grid-template-columns: 60px minmax(0, 1fr); gap: 6px 12px; padding-top: 12px; }
-  /* Sarı tarih bandı iki temada da aynıdır */
-.story-dates { --ink: #1b2c25; --muted: #3d4a2c; --paper: #fffbef; color: #1b2c25; background: #f2b134; border-color: #1b2c25; }
-.story-face { width: 60px; height: 60px; grid-row: auto; }
+  .story-face { width: 60px; height: 60px; grid-row: auto; }
   .story-say { font-size: 17px; }
   .story-act { grid-column: 1 / -1; }
   .story-hint { display: none; }
