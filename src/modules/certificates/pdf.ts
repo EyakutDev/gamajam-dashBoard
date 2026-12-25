@@ -11,7 +11,7 @@ export type CertificatePdf = {
   eventName: string; issuedAt: Date; stamp: string | null;
 };
 
-const font = (name: string) => readFile(path.join(process.cwd(), "src/assets/fonts", name));
+export const font = (name: string) => readFile(path.join(process.cwd(), "src/assets/fonts", name));
 const INK = rgb(0.13, 0.13, 0.12), SOFT = rgb(0.36, 0.35, 0.33);
 
 export function hexToRgb(hex: string) {
@@ -20,7 +20,7 @@ export function hexToRgb(hex: string) {
 }
 
 /** Yazı tipinde bulunmayan karakterler (emoji vb.) PDF'i bozmasın. */
-const clean = (s: string) => s.replace(/[^\u0020-\u007E\u00A0-\u024F\u2010-\u2026\u20AC\u20BA\n]/gu, "").trim();
+export const clean = (s: string) => s.replace(/[^\u0020-\u007E\u00A0-\u024F\u2010-\u2026\u20AC\u20BA\n]/gu, "").trim();
 
 export function wrap(text: string, f: Pick<PDFFont, "widthOfTextAtSize">, size: number, max: number) {
   const lines: string[] = [];
