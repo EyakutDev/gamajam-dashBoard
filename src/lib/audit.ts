@@ -14,7 +14,7 @@ export type AuditInput = {
 };
 
 /** Kişisel/gizli alanlar denetim kaydına yazılmaz. */
-const REDACT = new Set(["passwordHash", "tokenHash", "password", "token", "gpa", "phone", "transcriptFileId"]);
+const REDACT = new Set(["passwordHash", "tokenHash", "password", "token", "gpa", "phone", "transcriptFileId", "teamsWebhookUrl", "ipHash"]);
 
 function scrub(v: unknown): Prisma.InputJsonValue | undefined {
   if (v === undefined || v === null) return undefined;

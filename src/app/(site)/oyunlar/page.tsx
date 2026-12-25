@@ -24,7 +24,7 @@ export default async function GamesGallery({ searchParams }: { searchParams: Pro
       <h1 className="mt-1 text-4xl font-extrabold sm:text-5xl">Oyunlar</h1>
       <p className="mt-2 max-w-2xl text-ink-soft">48 saatte kâğıttan ekrana. Tarayıcı simgesi olan oyunları hemen oynayabilirsiniz.</p>
 
-      <form className="mt-6 flex flex-wrap items-end gap-3" role="search">
+      <form key={`${q}|${year}|${event}`} className="mt-6 flex flex-wrap items-end gap-3" role="search">
         <label className="flex flex-col gap-1 text-sm font-semibold">Ara
           <input name="q" defaultValue={q} placeholder="Oyun adı ya da tür" className="rounded-[10px] border-2 border-ink bg-card px-3 py-2" />
         </label>

@@ -12,7 +12,7 @@ import { Card, CardTitle, PageHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, Td, Th } from "@/components/ui/table";
 import { Pagination } from "@/components/ui/pagination";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonLink } from "@/components/ui/button";
 
 export const metadata = { title: "Sistem yönetimi" };
 
@@ -28,7 +28,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   ]);
   return (
     <div className="mx-auto w-full max-w-6xl px-5 py-10">
-      <PageHeader eyebrow="Sistem yöneticisi" title="Sistem yönetimi" description="Yeni etkinlik açın, kullanıcı hesaplarını ve fakülte/bölüm listelerini yönetin." />
+      <PageHeader eyebrow="Sistem yöneticisi" title="Sistem yönetimi" description="Yeni etkinlik açın, kullanıcı hesaplarını ve fakülte/bölüm listelerini yönetin." actions={<ButtonLink href="/panel/yonetim/denetim" variant="outline">Denetim kaydı</ButtonLink>} />
 
       <Card className="mb-8">
         <CardTitle>Yeni etkinlik</CardTitle>

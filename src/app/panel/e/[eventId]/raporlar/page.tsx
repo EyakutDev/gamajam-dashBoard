@@ -44,7 +44,7 @@ export default async function ReportsPage({ params, searchParams }: { params: Pr
       <PageHeader eyebrow="Organizasyon" title="Raporlar ve istatistikler" description={INTRO[kind]} actions={<><a href={file("pdf")} className={buttonClass("primary", "sm")}>PDF</a><a href={file("xlsx")} className={buttonClass("outline", "sm")}>Excel</a></>} />
       <SubNav label="Raporlar" current={`${B}?r=${kind}`} items={Object.entries(REPORTS).map(([k, label]) => ({ href: `${B}?r=${k}`, label }))} />
       {allowed.length > 0 && (
-        <form method="get" action={B} aria-label="Rapor süzgeçleri" className="mb-6 flex flex-wrap items-end gap-2">
+        <form key={`${kind}${q}`} method="get" action={B} aria-label="Rapor süzgeçleri" className="mb-6 flex flex-wrap items-end gap-2">
           <input type="hidden" name="r" value={kind} />
           {allowed.includes("kategori") && pick("kategori", "Kategori", f.kategori, [["PROGRAMMER", "Programcı"], ["DESIGNER", "Tasarımcı"]])}
           {allowed.includes("fakulte") && pick("fakulte", "Fakülte", f.fakulte, o.faculties.map((x) => [x.id, x.name]))}

@@ -214,6 +214,7 @@ async function releaseSeat(inviteId: string, status: "DECLINED" | "EXPIRED", act
     await tx.application.update({ where: { id: invite.applicationId }, data: { status: "WITHDRAWN" } });
     await tx.eventRoleAssignment.updateMany({ where: { eventId: invite.eventId, userId: invite.userId, role: "PARTICIPANT" }, data: { revokedAt: new Date() } });
     await onParticipantLeft(invite.eventId, invite.userId, status === "DECLINED" ? "Katılımdan vazgeçti" : "Katılım onayı süresi doldu", actorId, tx);
+    if (status === "EXPIRED") await audit({ actorId, eventId: invite.eventId, action: "invite.expired", entityType: "ParticipationInvite", entityId: inviteId }, tx);
   });
   await inviteNextReserve(invite.eventId, invite.application.category, actorId);
 }

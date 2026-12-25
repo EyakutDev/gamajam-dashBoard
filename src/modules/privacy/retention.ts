@@ -105,6 +105,8 @@ export async function eraseUser(userId: string, reason: string) {
     await tx.certificate.updateMany({ where: { userId }, data: { holderName: "Silinmiş Kullanıcı", body: "Belge sahibinin talebiyle içeriği silindi." } });
     await tx.auditLog.updateMany({ where: { OR: [{ actorId: userId }, { entityType: "User", entityId: userId }] }, data: { ip: null } });
     await tx.auditLog.updateMany({ where: { entityType: "User", entityId: userId }, data: { before: Prisma.DbNull, after: Prisma.DbNull } });
+    // Gerekçe serbest metindir; kişinin adını ya da sağlık mazeretini içerebilir
+    await tx.auditLog.updateMany({ where: { reason: { not: null }, OR: [{ entityType: { in: ["User", "TeamMember"] }, entityId: userId }, { entityType: "Attendance", entityId: { endsWith: `:${userId}` } }] }, data: { reason: null } });
     await audit({ actorId: admin.id, action: "user.erase", entityType: "User", entityId: userId, reason }, tx);
   }, { timeout: 30_000 });
   await removeFiles({ id: { in: files } });
