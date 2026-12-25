@@ -170,7 +170,7 @@ export async function refreshGithubAction(eventId: string, appId: string): Promi
     await requireOrganizer(eventId);
     const { db } = await import("@/lib/db");
     const app = await db.application.findFirst({ where: { id: appId, eventId }, select: { githubUsername: true } });
-    if (!app?.githubUsername) throw rule("Bu başvuruda GitHub kullanıcı adı yok.");
+    if (!app?.githubUsername) throw rule("Bu başvuruda GitHub bağlantısı yok.");
     const { getGithubSummary } = await import("@/modules/github/service");
     const res = await getGithubSummary(app.githubUsername, { force: true });
     return res.status;

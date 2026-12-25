@@ -8,20 +8,22 @@ import { requireOrganizer } from "@/modules/authz/policy";
 
 /** İsteğe bağlı çekirdek alanlar – organizatör zorunlu yapabilir ya da gizleyebilir. */
 export const CORE_OPTIONAL = {
-  githubUsername: "GitHub kullanıcı adı",
+  githubUsername: "GitHub profil bağlantısı",
   portfolioUrl: "Portfolyo bağlantısı",
   experience: "Önceki oyun geliştirme deneyimi",
   technologies: "Bilinen teknoloji ve araçlar",
-  motivation: "Katılım motivasyonu",
+  motivation: "Neden kampa katılmak istiyorsun?",
 } as const;
 export type CoreKey = keyof typeof CORE_OPTIONAL;
+/** Organizatör ayrıca belirtmediyse zorunlu olan alanlar */
+const REQUIRED_BY_DEFAULT: CoreKey[] = ["motivation"];
 
 export async function getFormConfig(eventId: string) {
   const rows = await db.applicationFormField.findMany({ where: { eventId }, orderBy: { order: "asc" } });
   const core = Object.fromEntries(
     (Object.keys(CORE_OPTIONAL) as CoreKey[]).map((k) => {
       const r = rows.find((x) => x.isCore && x.key === k);
-      return [k, { visible: r ? r.isActive : true, required: r ? r.required : false, label: r?.label ?? CORE_OPTIONAL[k] }];
+      return [k, { visible: r ? r.isActive : true, required: r ? r.required : REQUIRED_BY_DEFAULT.includes(k), label: r?.label ?? CORE_OPTIONAL[k] }];
     }),
   ) as Record<CoreKey, { visible: boolean; required: boolean; label: string }>;
   const custom = rows.filter((r) => !r.isCore);
