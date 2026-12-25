@@ -1,4 +1,5 @@
 import "server-only";
+import { GITHUB_HINT, parseGithubUrl } from "@/lib/github";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
@@ -128,7 +129,14 @@ export const profileSchema = z.object({
   firstName: z.string().trim().min(2).max(60),
   lastName: z.string().trim().min(2).max(60),
   phone: z.string().trim().regex(/^\+?[0-9 ()-]{10,20}$/, "Geçerli bir telefon girin.").optional(),
-  githubUsername: z.string().trim().regex(/^[a-zA-Z0-9-]{1,39}$/, "Geçersiz GitHub kullanıcı adı.").optional(),
+  githubUsername: z
+    .string().trim().max(300).optional()
+    .transform((v, c) => {
+      if (!v) return undefined;
+      const name = parseGithubUrl(v);
+      if (!name) c.addIssue({ code: "custom", message: `Profilinin bağlantısını yaz: ${GITHUB_HINT}` });
+      return name ?? undefined;
+    }),
   bio: z.string().trim().max(500).optional(),
 });
 

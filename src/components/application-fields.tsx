@@ -1,5 +1,7 @@
 "use client";
 
+import { GITHUB_HINT, githubUrl } from "@/lib/github";
+import { MOTIVATION_MIN } from "@/modules/applications/limits";
 import { useState } from "react";
 import { Checkbox, Field, Input, Select, Textarea } from "./ui/form";
 import { FileUpload } from "./file-upload";
@@ -97,7 +99,7 @@ export function WorkFields({ core, d = {} }: P & { core: Core }) {
     core[k].visible ? <Field name={k} label={core[k].label} required={core[k].required} hint={hint}>{el}</Field> : null;
   return (
       <>
-        {coreField("githubUsername", <Input name="githubUsername" defaultValue={d.githubUsername ?? ""} placeholder="kullanici-adi" autoComplete="off" />, "Herkese açık depoların seçimde dikkate alınır.")}
+        {coreField("githubUsername", <Input name="githubUsername" type="url" inputMode="url" defaultValue={githubUrl(d.githubUsername)} placeholder={GITHUB_HINT} autoComplete="off" />, "Herkese açık depoların seçimde dikkate alınır.")}
         {coreField("portfolioUrl", <Input name="portfolioUrl" type="url" defaultValue={d.portfolioUrl ?? ""} placeholder="https://" />, "itch.io, ArtStation, Behance, kişisel site…")}
         {coreField("experience", <Textarea name="experience" defaultValue={d.experience ?? ""} />)}
         {coreField("technologies", <Textarea name="technologies" defaultValue={d.technologies ?? ""} placeholder="Unity, Godot, Blender, Aseprite…" />)}
@@ -109,7 +111,7 @@ export function MotivationField({ core, d = {} }: P & { core: Core }) {
   return (
       <>
         {core.motivation.visible && (
-          <Field name="motivation" label={core.motivation.label} required={core.motivation.required} className="sm:col-span-2"><Textarea name="motivation" defaultValue={d.motivation ?? ""} rows={5} /></Field>
+          <Field name="motivation" label={core.motivation.label} required={core.motivation.required} hint={`En az ${MOTIVATION_MIN} karakter.`} className="sm:col-span-2"><Textarea name="motivation" defaultValue={d.motivation ?? ""} rows={5} /></Field>
         )}
       </>
   );

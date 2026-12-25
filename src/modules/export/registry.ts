@@ -1,4 +1,5 @@
 import "server-only";
+import { githubUrl } from "@/lib/github";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { notFound } from "@/lib/errors";
@@ -25,7 +26,7 @@ const exporters: Record<string, Exporter> = {
       { header: "Öğrenci no", value: (r) => r.studentNo }, { header: "E-posta", value: (r) => r.email, width: 30 }, { header: "Telefon", value: (r) => r.phone },
       { header: "Fakülte", value: (r) => r.faculty.name, width: 28 }, { header: "Bölüm", value: (r) => r.department.name, width: 28 }, { header: "Sınıf", value: (r) => r.classYear },
       { header: "AGNO", value: (r) => Number(r.gpa) }, { header: "Kategori", value: (r) => (r.category === "PROGRAMMER" ? "Programcı" : "Tasarımcı") },
-      { header: "GitHub", value: (r) => r.githubUsername }, { header: "Portfolyo", value: (r) => r.portfolioUrl },
+      { header: "GitHub", value: (r) => githubUrl(r.githubUsername) || null, width: 34 }, { header: "Portfolyo", value: (r) => r.portfolioUrl },
       { header: "Değerlendirme sayısı", value: (r) => r.reviews.length }, { header: "Nihai puan", value: (r) => (r.finalScore == null ? null : Number(r.finalScore)) },
       { header: "Önceki red", value: (r) => (r.previouslyRejected ? "Evet" : "Hayır") }, { header: "Liste", value: (r) => r.selectionList },
       { header: "Durum", value: (r) => APP_STATUS_TEXT[r.status] }, { header: "Davet", value: (r) => r.invite?.status ?? "" }, { header: "Başvuru tarihi", value: (r) => r.submittedAt },
