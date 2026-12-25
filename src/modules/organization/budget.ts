@@ -78,15 +78,19 @@ async function buildLedger(eventId: string) {
   return { categories, rows, missingRates };
 }
 
+async function reportFor(eventId: string) {
+  const [ledger, participants] = await Promise.all([buildLedger(eventId), db.eventRoleAssignment.count({ where: { eventId, role: "PARTICIPANT", revokedAt: null } })]);
+  const categories = ledger.categories.map((c) => ({ id: c.id, name: c.name, type: c.type, source: c.source, plannedCents: toCents(c.planned) }));
+  return { report: costReport(categories, ledger.rows, participants), rows: ledger.rows, missingRates: ledger.missingRates };
+}
+
+/** Yetkiyi çağıran denetler (karşılaştırma raporu, etkinlikleri organizatörlüğe göre süzer). */
+export const budgetReport = async (eventId: string) => (await reportFor(eventId)).report;
+
 export async function getBudget(eventId: string) {
   await requireOrganizer(eventId);
-  const [{ categories, rows, missingRates }, participants, inKind] = await Promise.all([
-    buildLedger(eventId),
-    db.eventRoleAssignment.count({ where: { eventId, role: "PARTICIPANT", revokedAt: null } }),
-    db.sponsor.aggregate({ where: { eventId }, _sum: { inKindValue: true } }),
-  ]);
-  const report = costReport(categories.map((c) => ({ id: c.id, name: c.name, type: c.type, source: c.source, plannedCents: toCents(c.planned) })), rows, participants);
-  return { report, rows, missingRates, inKindCents: toCents(inKind._sum.inKindValue ?? 0) };
+  const [r, inKind] = await Promise.all([reportFor(eventId), db.sponsor.aggregate({ where: { eventId }, _sum: { inKindValue: true } })]);
+  return { ...r, inKindCents: toCents(inKind._sum.inKindValue ?? 0) };
 }
 
 /* ── Kategoriler ve plan ── */
