@@ -40,7 +40,6 @@ export function buildMenu(eventId: string, roles: EventRole[]): MenuItem[] {
       { group: "Katılımcı", href: `${base}/katilimci/pasaport`, label: "Jam Pasaportu" },
       { group: "Katılımcı", href: `${base}/katilimci/girdiler`, label: "Yaratıcı girdiler" },
       { group: "Katılımcı", href: `${base}/takim`, label: "Takımım" },
-      { group: "Katılımcı", href: `${base}/katilimci/belgeler`, label: "Belgelerim" },
     );
   }
   if (has("INSTRUCTOR") || has("ASSISTANT")) {
@@ -83,6 +82,7 @@ export function buildMenu(eventId: string, roles: EventRole[]): MenuItem[] {
   items.push(
     { group: "Etkinlik", href: `${base}/duyuru-panosu`, label: "Duyurular" },
     { group: "Etkinlik", href: `${base}/galeri`, label: "Galeri" },
+    { group: "Etkinlik", href: "/panel/belgelerim", label: "Belgelerim" },
   );
   // Birden fazla rolü olan kişide aynı bağlantı iki kez görünmesin
   return items.filter((it, i) => items.findIndex((x) => x.href === it.href) === i);
