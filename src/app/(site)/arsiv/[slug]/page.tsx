@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PublicPhotos } from "@/components/media/public-photos";
 import { notFound } from "next/navigation";
 import { cache, type ReactNode } from "react";
 import { formatDate, renderTemplate } from "@/lib/utils";
@@ -42,7 +43,7 @@ export default async function ArchiveEventPage({ params }: { params: Promise<{ s
   const videos = a.videos.map((v) => ({ ...v, embed: youtubeEmbed(v.url) })).filter((v) => v.embed);
   const nav = [
     a.awards.length && ["kazananlar", "Kazananlar"], a.games.length && ["oyunlar", "Oyunlar"], a.teams.length && ["takimlar", "Takımlar"], a.trainings.length && ["egitimler", "Eğitim programı"],
-    (a.photos.length || videos.length) && ["medya", "Fotoğraf ve video"], crew.length && ["kadro", "Kadro"], ["sayilar", "Sayılarla"],
+    (a.photos.total || videos.length) && ["medya", "Fotoğraf ve video"], crew.length && ["kadro", "Kadro"], ["sayilar", "Sayılarla"],
   ].filter(Boolean) as [string, string][];
   const max = Math.max(1, ...s.departments.map((d) => d.n));
 
@@ -152,9 +153,10 @@ export default async function ArchiveEventPage({ params }: { params: Promise<{ s
         </Section>
       )}
 
-      {(a.photos.length > 0 || videos.length > 0) && (
+      {(a.photos.total > 0 || videos.length > 0) && (
         <Section id="medya" title="Fotoğraf ve video" band>
-          {a.photos.length > 0 && <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">{a.photos.map((p) => <li key={p.id}><figure><img src={p.url} alt={p.caption ?? "Etkinlikten fotoğraf"} loading="lazy" className="aspect-[4/3] w-full border-2 border-ink object-cover" />{p.caption && <figcaption className="mt-1 text-sm text-ink-soft">{p.caption}</figcaption>}</figure></li>)}</ul>}
+          {a.photos.items.length > 0 && <PublicPhotos items={a.photos.items} />}
+          {a.photos.total > a.photos.items.length && <Link href={`/etkinlik/${e.slug}/galeri`} className="mt-4 inline-block font-semibold underline">Tüm galeriyi aç ({a.photos.total})</Link>}
           {videos.length > 0 && <ul className="mt-6 grid gap-6 md:grid-cols-2">{videos.map((v) => <li key={v.id}><iframe src={v.embed!} title={v.title} loading="lazy" allow="fullscreen; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" className="aspect-video w-full border-2 border-ink" /><p className="mt-1 text-sm">{v.title}</p></li>)}</ul>}
         </Section>
       )}

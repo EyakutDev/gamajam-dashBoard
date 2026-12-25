@@ -1,6 +1,7 @@
 import "server-only";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
+import { publicMedia } from "@/modules/media/service";
 import { publicFileUrl } from "@/modules/files/service";
 
 /** Arşiv: arşivlenmiş etkinlikler ile tamamlanıp henüz arşive kaldırılmamış olanlar. */
@@ -76,7 +77,7 @@ export async function getArchive(slug: string) {
       teams: { orderBy: { name: "asc" }, select: { id: true, name: true, description: true, logoUrl: true, members: { select: { category: true, user: person } }, game: { select: { slug: true, title: true, isPublished: true } } } },
       games: { where: { isPublished: true }, orderBy: { title: "asc" }, select: { id: true, slug: true, title: true, description: true, genre: true, trailerUrl: true, coverFile: { select: { key: true } }, team: { select: { name: true } }, finalSubmission: { select: { isHtml5: true } } } },
       awardCategories: { orderBy: { order: "asc" }, select: { id: true, name: true, awards: { where: { game: { isPublished: true } }, orderBy: { place: "asc" }, select: { place: true, game: { select: { slug: true, title: true, team: { select: { name: true } } } } } } } },
-      media: { where: { visibility: "PUBLIC", status: "VISIBLE" }, orderBy: { createdAt: "asc" }, take: 60, select: { id: true, caption: true, videoUrl: true, file: { select: { key: true, visibility: true, status: true } } } },
+      media: { where: { visibility: "PUBLIC", status: "VISIBLE" }, orderBy: { createdAt: "asc" }, take: 60, select: { id: true, caption: true, videoUrl: true } },
     },
   });
   if (!e) return null;
@@ -110,8 +111,8 @@ export async function getArchive(slug: string) {
     })),
     games: games.map(({ coverFile, ...g }) => ({ ...g, coverUrl: coverFile ? publicFileUrl(coverFile.key) : null })),
     awards: resultsVisible ? awardCategories.filter((c) => c.awards.length) : [],
-    // Özel depodaki dosyanın adresi hiçbir koşulda dışarı verilmez
-    photos: media.filter((m) => m.file?.visibility === "PUBLIC" && m.file.status === "READY").map((m) => ({ id: m.id, caption: m.caption, url: publicFileUrl(m.file!.key) })),
+    // Dosya adresi verilmez; sayfa /api/medya üzerinden ister ve izin orada denetlenir. En beğenilen 8 kare gösterilir.
+    photos: await publicMedia(e.id, 8, "photo"),
     videos: [...games.map((g) => ({ id: g.id, title: g.title, url: g.trailerUrl })), ...media.map((m) => ({ id: m.id, title: m.caption ?? "Etkinlik videosu", url: m.videoUrl }))].filter((v): v is { id: string; title: string; url: string } => !!v.url),
     stats: {
       applied, accepted, votes, teams: teams.length, games: games.length, participants: members.length,
