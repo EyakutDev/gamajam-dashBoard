@@ -9,6 +9,7 @@ import { parseLocalDateTime } from "@/lib/time";
 import { requireAdmin } from "@/modules/auth/session";
 import { requireOrganizer } from "@/modules/authz/policy";
 import { eventSettingsSchema, readSettings } from "./settings";
+import { readStory, storySchema } from "@/modules/story/content";
 
 const optDate = z.preprocess(parseLocalDateTime, z.date().nullable());
 
@@ -67,6 +68,8 @@ export async function createEvent(input: z.infer<typeof eventBasicsSchema>, copy
       data: {
         eventId: event.id, version: 1, createdById: admin.id,
         ...(t ? { logoUrl: t.logoUrl, coverUrl: t.coverUrl, backgroundUrl: t.backgroundUrl, primaryColor: t.primaryColor, accentColor: t.accentColor, backgroundColor: t.backgroundColor, textColor: t.textColor, headingFont: t.headingFont, bodyFont: t.bodyFont, homeLayout: t.homeLayout as Prisma.InputJsonValue } : {}),
+        // Metinler tam olarak yazılır: varsayılanlar sonradan değişse de bu etkinliğin hikâyesi değişmez
+        story: readStory(t?.story),
       },
     });
     await tx.event.update({ where: { id: event.id }, data: { activeThemeId: theme.id } });
@@ -156,18 +159,22 @@ export async function setEventPhase(eventId: string, phase: EventPhase) {
   await audit({ actorId: user.id, eventId, action: "event.phase", entityType: "Event", entityId: eventId, before: { phase: e.phase }, after: { phase } });
 }
 
+/** Etkinlik sayfasındaki sıralanabilir bölümler */
+export const HOME_SECTIONS = ["hero", "timeline", "about", "rules", "faq", "sponsors", "games"] as const;
+
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "#RRGGBB biçiminde olmalı");
 export const themeSchema = z.object({
   primaryColor: hex,
   accentColor: hex,
   backgroundColor: hex,
   textColor: hex,
-  headingFont: z.enum(["Bricolage Grotesque", "Inter", "JetBrains Mono", "Caveat", "Serif"]),
-  bodyFont: z.enum(["Inter", "Bricolage Grotesque", "Serif"]),
+  headingFont: z.enum(["Jersey 10", "Atkinson Hyperlegible", "Bricolage Grotesque", "Inter", "JetBrains Mono", "Caveat", "Serif"]),
+  bodyFont: z.enum(["Atkinson Hyperlegible", "Inter", "Bricolage Grotesque", "Serif"]),
   logoUrl: z.string().url().optional().nullable(),
   coverUrl: z.string().url().optional().nullable(),
   backgroundUrl: z.string().url().optional().nullable(),
-  homeLayout: z.array(z.object({ key: z.enum(["hero", "intro", "journey", "trainers", "organizers", "sponsors", "faq", "games", "countdown"]), visible: z.boolean() })),
+  homeLayout: z.array(z.object({ key: z.enum(HOME_SECTIONS), visible: z.boolean() })),
+  story: storySchema,
 });
 
 /** Tema düzenlemesi her zaman yeni sürüm oluşturur; arşivdeki etkinlik kendi sürümünü korur. */
