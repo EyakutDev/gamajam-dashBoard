@@ -261,14 +261,16 @@ model EventTheme {
   logoUrl         String?
   coverUrl        String?
   backgroundUrl   String?
-  primaryColor    String   @default("#D2452E")
-  accentColor     String   @default("#F2C230")
-  backgroundColor String   @default("#F6F3EC")
-  textColor       String   @default("#22211F")
-  headingFont     String   @default("Bricolage Grotesque")
-  bodyFont        String   @default("Inter")
+  primaryColor    String   @default("#C4452B")
+  accentColor     String   @default("#F2B134")
+  backgroundColor String   @default("#F4EFDC")
+  textColor       String   @default("#1B2C25")
+  headingFont     String   @default("Jersey 10")
+  bodyFont        String   @default("Atkinson Hyperlegible")
   /// Ana sayfa bölümlerinin sırası ve görünürlüğü
   homeLayout      Json     @default("[]")
+  /// Hikâyeli arayüz: açık/kapalı, kasaba adı ve diyaloglar (src/modules/story/content.ts)
+  story           Json     @default("{}")
   createdById     String?
   createdAt       DateTime @default(now()) @db.Timestamptz
   activeFor       Event?   @relation("ActiveTheme")

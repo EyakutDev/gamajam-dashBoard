@@ -6,6 +6,7 @@ import { z } from "zod";
 import { formToObject, parse, runAction, type ActionResult } from "@/lib/action";
 import * as svc from "./service";
 import { parseLocalDateTime } from "@/lib/time";
+import { STORY_KEYS } from "@/modules/story/content";
 import * as staff from "@/modules/staff/service";
 
 const P = (id: string) => `/panel/e/${id}`;
@@ -92,9 +93,13 @@ export async function setPhaseAction(eventId: string, _: ActionResult, fd: FormD
 export async function saveThemeAction(eventId: string, _: ActionResult, fd: FormData): Promise<ActionResult> {
   const r = await runAction(async () => {
     const o = formToObject(fd);
-    const keys = ["hero", "intro", "countdown", "journey", "trainers", "organizers", "sponsors", "games", "faq"] as const;
-    const order = keys.map((key) => ({ key, visible: bool(o[`layout.${key}`]), pos: Number(o[`pos.${key}`] ?? 99) })).sort((a, b) => a.pos - b.pos);
-    await svc.saveThemeVersion(eventId, parse(svc.themeSchema, { ...o, homeLayout: order.map(({ key, visible }) => ({ key, visible })) }));
+    const order = svc.HOME_SECTIONS.map((key) => ({ key, visible: bool(o[`layout.${key}`]), pos: Number(o[`pos.${key}`] ?? 99) })).sort((a, b) => a.pos - b.pos);
+    const story = {
+      enabled: bool(o["story.enabled"]),
+      town: o["story.town"] ?? "",
+      texts: Object.fromEntries(STORY_KEYS.map((k) => [k, o[`story.texts.${k}`] ?? ""])),
+    };
+    await svc.saveThemeVersion(eventId, parse(svc.themeSchema, { ...o, homeLayout: order.map(({ key, visible }) => ({ key, visible })), story }));
   }, "Yeni tema sürümü kaydedildi ve etkinleştirildi.");
   revalidatePath("/", "layout");
   return r;
