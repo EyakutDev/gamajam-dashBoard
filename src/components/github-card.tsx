@@ -4,7 +4,7 @@ import { Badge } from "./ui/badge";
 
 /** Başvuranın GitHub profili: oyun projeleri, diller, etkinlik. Organizatör tek tıkla profile/depolara gider. */
 export function GithubCard({ result, username }: { result: GithubResult; username: string | null }) {
-  if (result.status === "none") return <p className="text-sm text-muted">GitHub kullanıcı adı verilmemiş.</p>;
+  if (result.status === "none") return <p className="text-sm text-muted">GitHub bağlantısı verilmemiş.</p>;
   if (result.status === "not_found") return <p className="text-sm text-danger">GitHub’da <strong>@{username}</strong> bulunamadı. {result.note}</p>;
   if (result.status !== "ok" && result.status !== "stale") return <p className="text-sm text-kraft">GitHub’a şu an ulaşılamıyor: {result.note} <a className="underline" href={`https://github.com/${username}`} target="_blank" rel="noopener noreferrer">Profili doğrudan aç ↗</a></p>;
   const d = result.data;

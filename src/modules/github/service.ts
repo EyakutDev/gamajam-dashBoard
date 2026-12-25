@@ -93,7 +93,7 @@ function summarize(user: Record<string, unknown>, repos: Record<string, unknown>
 
 export async function getGithubSummary(usernameRaw: string | null | undefined, opts: { force?: boolean } = {}): Promise<GithubResult> {
   const username = usernameRaw?.trim().toLowerCase();
-  if (!username) return { status: "none", note: "GitHub kullanıcı adı verilmemiş." };
+  if (!username) return { status: "none", note: "GitHub bağlantısı verilmemiş." };
   if (!/^[a-z0-9](?:[a-z0-9-]{0,38})$/.test(username)) return { status: "not_found", note: "Geçersiz kullanıcı adı." };
 
   const cache = await db.githubProfileCache.findUnique({ where: { username } });
