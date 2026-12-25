@@ -131,7 +131,7 @@ export default async function BudgetPage({ params, searchParams }: { params: Pro
           <SubmitButton>Ekle</SubmitButton>
         </ActionForm>
       </Card>
-      <form method="get" action={`${B}/butce#hareketler`} className="mb-3 flex flex-wrap items-end gap-2">
+      <form key={`${cat}|${status}`} method="get" action={`${B}/butce#hareketler`} className="mb-3 flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-1 text-sm font-semibold">Kategori
           <Select name="k" id="f-k" defaultValue={cat ?? ""} className="w-auto"><option value="">Tümü</option>{r.categories.map((c) => <option key={c.id} value={c.id}>{TYPE_LABEL[c.type]}: {c.name}</option>)}</Select>
         </label>

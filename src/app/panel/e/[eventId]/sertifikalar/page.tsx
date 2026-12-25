@@ -81,7 +81,7 @@ export default async function CertificatesAdmin({ params, searchParams }: { para
 
       <section className="mt-10" aria-labelledby="belgeler">
         <h2 id="belgeler" className="text-2xl font-extrabold">Düzenlenen belgeler</h2>
-        <form className="mt-3 flex flex-wrap items-end gap-3" role="search">
+        <form key={`${q}|${kind}`} className="mt-3 flex flex-wrap items-end gap-3" role="search">
           <label className="flex flex-col gap-1 text-sm font-semibold">Ad ya da numara<input name="q" defaultValue={q} maxLength={60} className="rounded-[10px] border-2 border-ink bg-card px-3 py-2" /></label>
           <label className="flex flex-col gap-1 text-sm font-semibold">Tür
             <select name="tur" defaultValue={kind ?? ""} className="rounded-[10px] border-2 border-ink bg-card px-3 py-2">

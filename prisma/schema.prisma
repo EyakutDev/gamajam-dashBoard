@@ -134,6 +134,7 @@ model RateLimitBucket {
   resetAt DateTime @db.Timestamptz
 }
 
+/// Silinemez ve değiştirilemez (audit_log_guard tetikleyicisi); kişisel alanlar yalnızca boşaltılabilir.
 model AuditLog {
   id         String   @id @default(cuid())
   actorId    String?
@@ -148,6 +149,7 @@ model AuditLog {
   ip         String?
   createdAt  DateTime @default(now()) @db.Timestamptz
 
+  @@index([createdAt])
   @@index([eventId, createdAt])
   @@index([entityType, entityId])
   @@index([actorId, createdAt])

@@ -76,8 +76,9 @@ export async function previewTeams(eventId: string) {
 }
 
 export async function discardPreview(eventId: string, generationId: string) {
-  await requireOrganizer(eventId);
-  await db.teamGeneration.updateMany({ where: { id: generationId, eventId, status: "PREVIEW" }, data: { status: "DISCARDED" } });
+  const me = await requireOrganizer(eventId);
+  const r = await db.teamGeneration.updateMany({ where: { id: generationId, eventId, status: "PREVIEW" }, data: { status: "DISCARDED" } });
+  if (r.count) await audit({ actorId: me.id, eventId, action: "teams.discard", entityType: "TeamGeneration", entityId: generationId });
 }
 
 /** Ön izlemeyi uygular. Katılımcı listesi ön izlemeden sonra değiştiyse yeni ön izleme ister. */
@@ -168,6 +169,7 @@ export async function onParticipantLeft(eventId: string, userId: string, reason:
   await tx.teamMember.delete({ where: { id: m.id } });
   await tx.teamTask.updateMany({ where: { teamId: m.teamId, assigneeId: userId }, data: { assigneeId: null } });
   await tx.teamChange.create({ data: { teamId: m.teamId, userId, action: "left", reason, actorId: actorId ?? userId } });
+  await audit({ actorId, eventId, action: "teams.left", entityType: "TeamMember", entityId: userId, before: { teamId: m.teamId }, reason }, tx);
   const [rest, orgs] = await Promise.all([
     tx.teamMember.findMany({ where: { teamId: m.teamId }, select: { userId: true } }),
     tx.eventRoleAssignment.findMany({ where: { eventId, role: "ORGANIZER", revokedAt: null }, select: { userId: true } }),

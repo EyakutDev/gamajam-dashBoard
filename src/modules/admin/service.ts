@@ -34,12 +34,14 @@ export async function addDepartment(input: z.infer<typeof departmentSchema>) {
   await audit({ actorId: admin.id, action: "department.create", entityType: "Department", entityId: d.id, after: input });
 }
 export async function toggleFaculty(id: string, isActive: boolean) {
-  await requireAdmin();
+  const admin = await requireAdmin();
   await db.faculty.update({ where: { id }, data: { isActive } });
+  await audit({ actorId: admin.id, action: "faculty.toggle", entityType: "Faculty", entityId: id, after: { isActive } });
 }
 export async function toggleDepartment(id: string, isActive: boolean) {
-  await requireAdmin();
+  const admin = await requireAdmin();
   await db.department.update({ where: { id }, data: { isActive } });
+  await audit({ actorId: admin.id, action: "department.toggle", entityType: "Department", entityId: id, after: { isActive } });
 }
 
 export async function searchUsers(q: string, page: number, pageSize = 25) {

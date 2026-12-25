@@ -21,7 +21,7 @@ export default async function ArchivePage({ searchParams }: { searchParams: Prom
       <PixelBits seed="arsiv" count={5} />
       <h1 className="text-4xl sm:text-5xl">Arşiv</h1>
       <p className="mt-2 max-w-2xl text-ink-soft">Tamamlanan her etkinlik kendi renkleriyle burada durur: takımlar, oyunlar, ödüller ve kadro.</p>
-      <form role="search" className="mt-6 flex flex-wrap items-end gap-3">
+      <form key={`${q}|${year}`} role="search" className="mt-6 flex flex-wrap items-end gap-3">
         <label className="flex min-w-0 flex-1 basis-60 flex-col gap-1 text-sm font-semibold sm:max-w-sm">Ara
           <input type="search" name="q" defaultValue={q} placeholder="Etkinlik, oyun, takım ya da tema" className="min-h-11 border-2 border-ink bg-card px-3 font-normal" />
         </label>

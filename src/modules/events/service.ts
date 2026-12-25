@@ -212,13 +212,15 @@ export async function activateThemeVersion(eventId: string, themeId: string) {
 
 export const faqSchema = z.object({ question: z.string().trim().min(3).max(300), answer: z.string().trim().min(2).max(3000), order: z.coerce.number().int().default(0) });
 export async function addFaq(eventId: string, input: z.infer<typeof faqSchema>) {
-  await requireOrganizer(eventId);
-  await db.faq.create({ data: { ...input, eventId } });
+  const me = await requireOrganizer(eventId);
+  const f = await db.faq.create({ data: { ...input, eventId } });
+  await audit({ actorId: me.id, eventId, action: "event.faq_add", entityType: "Faq", entityId: f.id, after: { question: f.question } });
 }
 export async function deleteFaq(eventId: string, id: string) {
-  await requireOrganizer(eventId);
-  const r = await db.faq.deleteMany({ where: { id, eventId } });
-  if (!r.count) throw conflict("SSS bulunamadı.");
+  const me = await requireOrganizer(eventId);
+  const f = await db.faq.findFirst({ where: { id, eventId } });
+  if (!f || !(await db.faq.deleteMany({ where: { id, eventId } })).count) throw conflict("SSS bulunamadı.");
+  await audit({ actorId: me.id, eventId, action: "event.faq_delete", entityType: "Faq", entityId: id, before: { question: f.question } });
 }
 
 /** Rol atama (organizatör, eğitmen, jüri…). Kullanıcı yoksa davet edilir. */

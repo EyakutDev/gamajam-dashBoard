@@ -80,9 +80,10 @@ export async function addDevlog(teamId: string, input: z.infer<typeof devlogSche
 }
 
 export async function deleteDevlog(teamId: string, postId: string) {
-  const { user, asOrganizer } = await assertTeamMember(teamId);
+  const { user, team, asOrganizer } = await assertTeamMember(teamId);
   const r = await db.devlogPost.deleteMany({ where: { id: postId, teamId, ...(asOrganizer ? {} : { authorId: user.id }) } });
   if (!r.count) throw notFound("Yalnızca kendi yazınızı silebilirsiniz.");
+  await audit({ actorId: user.id, eventId: team.eventId, action: "devlog.delete", entityType: "DevlogPost", entityId: postId });
 }
 
 /* ── GitHub deposu (oyun kaydına yazılır; oyun taslağı yoksa oluşturulur) ── */

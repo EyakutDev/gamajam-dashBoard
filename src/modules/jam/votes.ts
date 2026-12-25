@@ -50,7 +50,8 @@ export async function castVote(gameId: string) {
     if (isUniqueViolation(e)) throw rule("Bu etkinlikte oyunuzu zaten kullandınız. Her hesap bir oy verebilir.");
     throw e;
   }
-  await audit({ actorId: user.id, eventId: game.eventId, action: "vote.cast", entityType: "Game", entityId: game.id });
+  // Oy gizlidir: hangi oyuna verildiği denetim kaydına yazılmaz
+  await audit({ actorId: user.id, eventId: game.eventId, action: "vote.cast", entityType: "Event", entityId: game.eventId });
   return { title: game.title };
 }
 
