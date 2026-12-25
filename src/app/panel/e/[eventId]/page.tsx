@@ -100,6 +100,8 @@ export default async function EventOverview({ params }: { params: Promise<{ even
           ["egitimler", "Eğitim programı"],
           ["takimlar", "Takım oluştur"],
           ["jam", "Jam kontrol"],
+          ["gorevler", "Görev dağılımı"],
+          ["butce", "Bütçe ve maliyet"],
           ["raporlar", "Raporlar"],
         ].map(([h, l]) => (
           <ButtonLink key={h} href={`${B}/${h}`} variant="outline" size="sm">{l}</ButtonLink>
