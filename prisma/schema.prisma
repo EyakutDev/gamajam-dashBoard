@@ -1193,7 +1193,8 @@ model MediaItem {
   tags     MediaTag[]
   reports  MediaReport[]
 
-  @@index([eventId, createdAt])
+  @@index([eventId, status, createdAt])
+  @@index([albumId])
 }
 
 model MediaLike {
@@ -1215,6 +1216,10 @@ model MediaComment {
   body      String
   status    ModerationStatus @default(VISIBLE)
   createdAt DateTime         @default(now()) @db.Timestamptz
+
+  reports MediaReport[]
+
+  @@index([mediaId, createdAt])
 }
 
 model MediaTag {
@@ -1225,6 +1230,9 @@ model MediaTag {
   user    User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
   teamId  String?
   team    Team?     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@unique([mediaId, userId])
+  @@unique([mediaId, teamId])
 }
 
 enum ReportStatus {
@@ -1237,13 +1245,19 @@ model MediaReport {
   id         String       @id @default(cuid())
   mediaId    String
   media      MediaItem    @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  /// Doluysa şikâyet yorumla ilgilidir
+  commentId  String?
+  comment    MediaComment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  /// "m:<medya>" ya da "c:<yorum>": aynı kişi aynı içeriği bir kez bildirebilir
+  targetKey  String
   reporterId String
   reporter   User         @relation(fields: [reporterId], references: [id], onDelete: Cascade)
   reason     String
   status     ReportStatus @default(OPEN)
   createdAt  DateTime     @default(now()) @db.Timestamptz
 
-  @@unique([mediaId, reporterId])
+  @@unique([targetKey, reporterId])
+  @@index([status, createdAt])
 }
 
 // ───────────────────────── Sertifika ─────────────────────────
@@ -1406,6 +1420,9 @@ model FileObject {
   mimeType     String
   size         Int
   sha256       String?
+  /// Görsellerde gösterim sürümünün boyutu (yer tutucu ve düzen kayması için)
+  width        Int?
+  height       Int?
   ownerId      String?
   owner        User?          @relation(fields: [ownerId], references: [id], onDelete: SetNull)
   eventId      String?

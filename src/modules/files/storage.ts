@@ -113,7 +113,15 @@ export async function putObject(v: FileVisibility, key: string, body: Uint8Array
   await writeFile(p, body);
 }
 
+/** Fotoğrafın iki sürümü yan yana durur: büyük (kayıttaki anahtar) ve küçük. */
+export const LARGE = "l.webp";
+export const thumbKey = (key: string) => (key.endsWith(`/${LARGE}`) ? key.replace(/l\.webp$/, "t.webp") : key);
+
+/** Dosyayı, varsa küçük sürümüyle birlikte siler. */
 export async function deleteObject(v: FileVisibility, key: string) {
+  for (const k of new Set([key, thumbKey(key)])) await deleteOne(v, k);
+}
+async function deleteOne(v: FileVisibility, key: string) {
   if (useS3) await client().send(new DeleteObjectCommand({ Bucket: bucket(v), Key: key }));
   else await rm(localPath(v, key), { force: true });
 }
