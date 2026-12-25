@@ -416,6 +416,8 @@ model Application {
   userId             String?
   user               User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
   submittedAt        DateTime?         @db.Timestamptz
+  /// Saklama süresi dolunca kişisel alanlar silinir; istatistik alanları kalır (src/modules/privacy)
+  anonymizedAt       DateTime?         @db.Timestamptz
   createdAt          DateTime          @default(now()) @db.Timestamptz
   updatedAt          DateTime          @updatedAt @db.Timestamptz
 

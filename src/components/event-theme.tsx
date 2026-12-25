@@ -1,4 +1,5 @@
 import type { EventTheme } from "@prisma/client";
+import { cn } from "@/lib/utils";
 import type { CSSProperties, ReactNode } from "react";
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -30,7 +31,7 @@ export function EventThemeScope({ theme, children, className, plain }: { theme: 
     "--font-body": ALLOWED_FONTS[theme.bodyFont] ?? ALLOWED_FONTS["Atkinson Hyperlegible"],
   } as CSSProperties;
   return (
-    <div className={className} style={style} data-event-theme={theme.version}>
+    <div className={cn(!plain && "event-scope", className)} style={style} data-event-theme={theme.version}>
       {children}
     </div>
   );

@@ -1,7 +1,7 @@
 import "server-only";
-import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import type { FileVisibility } from "@prisma/client";
 import { env } from "@/lib/env";
@@ -111,6 +111,11 @@ export async function putObject(v: FileVisibility, key: string, body: Uint8Array
   const p = localPath(v, key);
   await mkdir(path.dirname(p), { recursive: true });
   await writeFile(p, body);
+}
+
+export async function deleteObject(v: FileVisibility, key: string) {
+  if (useS3) await client().send(new DeleteObjectCommand({ Bucket: bucket(v), Key: key }));
+  else await rm(localPath(v, key), { force: true });
 }
 
 /* ── Yerel sürücü yardımcıları (yalnızca S3 yapılandırılmamışken kullanılır) ── */
