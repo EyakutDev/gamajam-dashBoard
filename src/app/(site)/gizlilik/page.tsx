@@ -38,6 +38,7 @@ export default async function PrivacyPage() {
           ["Fakülte, bölüm, sınıf, not ortalaması, transkript", "Öğrencilik durumunu doğrulamak ve ilan edilen kriterlere göre puanlamak."],
           ["GitHub adı, portfolyo, deneyim, motivasyon", "İsteğe bağlı alanlar; teknik değerlendirmede kullanılır. GitHub adını yazarsan herkese açık profilin ve depoların GitHub’dan okunur."],
           ["Yoklama, takım, oyun, puan, sertifika", "Katılım koşullarını, sonuçları ve belgeleri hazırlamak."],
+          ["Galeriye yüklenen fotoğraf, video, yorum ve etiketler", "Etkinliğin ortak albümünü oluşturmak. Fotoğraflardaki konum ve cihaz bilgisi yüklenince silinir; videoların içindeki bilgi silinmez."],
           ["Eğitmenlerin ders saati ve ücreti", "Hakedişi hesaplamak."],
           ["IP adresi, tarayıcı bilgisi, işlem kayıtları", "Hesapları korumak, oy tekrarını ve kötüye kullanımı önlemek."],
         ]} />
@@ -47,25 +48,27 @@ export default async function PrivacyPage() {
         <ul className="mt-4 list-disc space-y-2 pl-5">
           <li>Başvurunu ve transkriptini yalnızca o etkinliğin organizatörleri ile sistem yöneticisi açabilir. Her transkript görüntülemesi kayda geçer.</li>
           <li>Eğitmenler kendi derslerinin katılımcı listesini ve yoklamasını görür. Jüri, oyunları değerlendirir; başvuru bilgilerine erişemez.</li>
+          <li>Galerideki paylaşımları varsayılan olarak yalnızca o etkinlikte görevi olanlar görür; etkinlik salonundaki büyük ekranda da gösterilebilir. Etiketlendiğinde bildirim alırsın ve etiketini kaldırabilirsin.</li>
           <li>Site; barındırma, veritabanı, dosya depolama ve e-posta gönderimi için hizmet sağlayıcılar kullanır. Bunların sunucuları yurt dışında olabilir.</li>
           <li>Yasal bir zorunluluk olmadıkça başka kimseyle paylaşılmaz.</li>
         </ul>
 
         <H id="herkese-acik">Herkese açık olanlar</H>
         <p className="mt-4">Etkinlik tamamlanınca <Link href="/arsiv" className="underline">arşivde</Link> kalıcı bir sayfası olur. Orada takım üyelerinin, organizatörlerin, eğitmenlerin ve jürinin adı ile yayımlanan oyunlar ve ödüller görünür. Oyun sayfasında, oyunu yapanların GitHub adı da görünebilir. Sertifika numarasını bilen biri belgenin geçerliliğini sorgulayabilir.</p>
+        <p className="mt-3">Yükleyenin “herkese açık” seçtiği fotoğraf ve videolar etkinlik ve arşiv sayfasında, kişi adı ve yorumlar olmadan görünür. Seni gösteren bir paylaşımı kaldırtmak için galerideki “Bildir” düğmesini kullanabilir ya da aşağıdaki adrese yazabilirsin.</p>
         <p className="mt-3">E-posta, telefon, öğrenci numarası, not ortalaması, transkript, başvuru puanı ve ücretler hiçbir zaman yayımlanmaz. İstatistiklerde üç kişiden küçük gruplar “Diğer” altında toplanır.</p>
 
         <H id="sure">Ne kadar saklıyoruz</H>
         <Rows head={["Veri", "Süre"]} rows={[
           ["E-postası doğrulanmamış başvuru", `${d(R.unverifiedApplicationDays)} sonra silinir.`],
-          ["Başvuruya bağlanmamış yüklemeler", `${d(R.orphanUploadDays)} sonra silinir.`],
+          ["Başvuruya ya da galeriye bağlanmamış yüklemeler", `${d(R.orphanUploadDays)} sonra silinir.`],
           ["Transkript", `Etkinlik bittikten ${d(R.transcriptDaysAfterEvent)} sonra silinir.`],
           ["Başvurudaki kişisel bilgiler", `Etkinlik bittikten ${d(R.applicationDaysAfterEvent)} sonra silinir. Bu süre, önceki yıl yer alamayanlara öncelik verebilmek içindir. Geriye adsız istatistik kalır.`],
           ["Gönderilen e-postaların kopyası", `${d(R.emailDays)} sonra silinir.`],
           ["Oylamadaki IP özeti", `${d(R.voteIpDays)} sonra silinir.`],
           ["İşlem kayıtlarındaki IP adresi", `${d(R.auditIpDays)} sonra silinir.`],
           ["GitHub’dan okunan profil bilgisi", `${d(R.githubCacheDays)} yenilenmezse silinir.`],
-          ["Hesap, takım, oyun ve sertifika", "Etkinliğin arşivi ve belge doğrulama için, silinmesini isteyene kadar saklanır."],
+          ["Hesap, takım, oyun, galeri paylaşımı ve sertifika", "Etkinliğin arşivi ve belge doğrulama için, silinmesini isteyene kadar saklanır."],
         ]} />
         <p className="mt-4">Silme işlemleri süre dolduğunda kendiliğinden çalışır.</p>
 
