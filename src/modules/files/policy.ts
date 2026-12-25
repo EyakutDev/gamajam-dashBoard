@@ -15,10 +15,13 @@ export const FILE_RULES: Record<FilePurpose, PurposeRule> = {
   GAME_BUILD: { visibility: "PRIVATE", maxMb: 200, mimes: ["application/zip"], label: "Oyun dosyası (ZIP)" },
   GAME_COVER: { visibility: "PUBLIC", maxMb: 5, mimes: IMG, label: "Kapak görseli" },
   GAME_SCREENSHOT: { visibility: "PUBLIC", maxMb: 5, mimes: IMG, label: "Ekran görüntüsü" },
-  MEDIA: { visibility: "PRIVATE", maxMb: 15, mimes: IMG, label: "Fotoğraf" },
+  MEDIA: { visibility: "PRIVATE", maxMb: 50, mimes: ["image/jpeg", "image/png", "image/webp", "video/mp4", "video/webm"], label: "Fotoğraf ya da video" },
   EVENT_ASSET: { visibility: "PUBLIC", maxMb: 5, mimes: IMG, label: "Etkinlik görseli" },
   TEAM_LOGO: { visibility: "PUBLIC", maxMb: 2, mimes: IMG, label: "Takım logosu" },
 };
+
+/** Etkinlik fotoğrafında üst sınır (video için MEDIA.maxMb geçerlidir) */
+export const MEDIA_IMAGE_MB = 15;
 
 /** Güvenli dosya adı: yalnızca harf/rakam/.-_ ; yol ayırıcıları ve gizli dosya önekleri atılır. */
 export function safeFileName(name: string) {

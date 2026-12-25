@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 const gamesOrigin = new URL(process.env.GAMES_ORIGIN ?? "http://localhost:9000").origin;
 const filesUrl = process.env.PUBLIC_FILES_URL ?? "http://localhost:9000";
 const filesOrigin = new URL(filesUrl).origin;
+// Özel dosyalar (etkinlik fotoğrafları) kısa süreli imzalı adresle doğrudan depodan gelir
+const s3Origin = new URL(process.env.S3_ENDPOINT ?? filesUrl).origin;
 const isDev = process.env.NODE_ENV !== "production";
 
 /**
@@ -13,16 +15,17 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob: ${filesOrigin} https://avatars.githubusercontent.com`,
-  `media-src 'self' ${filesOrigin}`,
+  `img-src 'self' data: blob: ${filesOrigin} ${s3Origin} https://avatars.githubusercontent.com`,
+  `media-src 'self' ${filesOrigin} ${s3Origin}`,
   "font-src 'self' data:",
-  `connect-src 'self' ${filesOrigin} ${new URL(process.env.S3_ENDPOINT ?? filesUrl).origin}`,
+  `connect-src 'self' ${filesOrigin} ${s3Origin}`,
   `frame-src ${gamesOrigin} https://www.youtube-nocookie.com`,
   "frame-ancestors 'none'",
   "form-action 'self'",
   "base-uri 'self'",
   "object-src 'none'",
-  ...(isDev ? [] : ["upgrade-insecure-requests"]),
+  // Üretim derlemesi yerelde http ile çalıştırıldığında tarayıcı yönlendirmeleri https'e yükseltip görselleri kırar
+  ...(isDev || process.env.APP_URL?.startsWith("http://") ? [] : ["upgrade-insecure-requests"]),
 ].join("; ");
 
 const securityHeaders = [
@@ -37,7 +40,7 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  serverExternalPackages: ["@node-rs/argon2"],
+  serverExternalPackages: ["@node-rs/argon2", "sharp"],
   // Belge PDF'inin yazı tipleri çalışma anında diskten okunur; sunucusuz pakete eklenmeli
   outputFileTracingIncludes: { "/api/belge/**": ["./src/assets/fonts/*.ttf"] },
   experimental: { serverActions: { bodySizeLimit: "2mb" } },

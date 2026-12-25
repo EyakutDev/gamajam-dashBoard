@@ -12,7 +12,7 @@ import { forbidden, notFound, rule } from "@/lib/errors";
 import { requestMeta } from "@/lib/request";
 import { getCurrentUser } from "@/modules/auth/session";
 import { readSettings } from "@/modules/events/settings";
-import { FILE_RULES, safeFileName } from "./policy";
+import { FILE_RULES, MEDIA_IMAGE_MB, safeFileName } from "./policy";
 import * as storage from "./storage";
 
 const NONCE_COOKIE = "gj_upl";
@@ -60,6 +60,7 @@ export async function requestUpload(input: z.infer<typeof requestUploadSchema>) 
       if (input.purpose === "GAME_BUILD") maxMb = Math.min(maxMb, s.jam.maxBuildSizeMb) || maxMb;
     }
   }
+  if (input.purpose === "MEDIA" && input.contentType.startsWith("image/")) maxMb = MEDIA_IMAGE_MB;
   if (input.size > maxMb * 1024 * 1024) throw rule(`Dosya en fazla ${maxMb} MB olabilir.`);
   if (!r.mimes.includes(input.contentType)) throw rule(`İzin verilen türler: ${r.mimes.map((m) => m.split("/")[1]).join(", ")}.`);
 
@@ -110,6 +111,22 @@ export async function finalizeUpload(fileId: string) {
   const headBytes = await storage.readHead(file.visibility, file.key);
   const detected = await fileTypeFromBuffer(headBytes);
   if (!detected || !rules.mimes.includes(detected.mime)) await reject(`içerik türü izinli değil (${detected?.mime ?? "bilinmiyor"})`);
+
+  if (file.purpose === "MEDIA" && detected!.mime.startsWith("image/")) {
+    if (h.size > MEDIA_IMAGE_MB * 1024 * 1024) await reject(`fotoğraf en fazla ${MEDIA_IMAGE_MB} MB olabilir`);
+    const { optimizePhoto } = await import("./images");
+    const img = await optimizePhoto(await storage.readAll(file.visibility, file.key)).catch(() => null);
+    if (!img) return reject("görsel okunamadı");
+    const key = `${file.key.slice(0, file.key.lastIndexOf("/"))}/${storage.LARGE}`;
+    await Promise.all([
+      storage.putObject(file.visibility, key, img.large, "image/webp"),
+      storage.putObject(file.visibility, storage.thumbKey(key), img.thumb, "image/webp"),
+    ]);
+    const updated = await db.fileObject.update({ where: { id: file.id }, data: { status: "READY", key, mimeType: "image/webp", size: img.large.byteLength + img.thumb.byteLength, width: img.width, height: img.height } });
+    // Özgün dosya konum ve cihaz bilgisi taşıyabilir; saklanmaz
+    await storage.deleteObject(file.visibility, file.key);
+    return updated;
+  }
 
   let checksum: string | null = null;
   if (detected!.mime === "application/pdf" || detected!.mime === "application/zip") {
