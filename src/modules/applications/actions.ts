@@ -24,6 +24,10 @@ export async function submitApplicationAction(slug: string, _: ActionResult, fd:
   return runAction(() => pub.submitApplication(slug, shapeApplication(fd)), "Başvurun alındı.");
 }
 
+export async function checkApplicationAction(slug: string, fields: string[], fd: FormData): Promise<ActionResult<Record<string, string[]>>> {
+  return runAction(() => pub.checkApplicationFields(slug, shapeApplication(fd), parse(z.array(z.string().max(80)).max(60), fields)));
+}
+
 export async function requestManageLinkAction(slug: string, _: ActionResult, fd: FormData): Promise<ActionResult> {
   return runAction(async () => {
     const email = String(fd.get("email") ?? "");
