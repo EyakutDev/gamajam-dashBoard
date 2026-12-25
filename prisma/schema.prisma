@@ -1280,12 +1280,22 @@ model Certificate {
   /// Basım anındaki içerik (şablon sonradan değişse de belge aynı kalır)
   title        String
   body         String
+  holderName   String
+  signatory    String?
+  accent       String              @default("#D2452E")
+  /// Ödül belgelerinde "kategoriId:derece"
   awardKey     String              @default("")
+  /// Geçerli belge için etkinlik:kişi:tür:ödül anahtarı, iptalde null. Aynı belge iki kez
+  /// düzenlenemez (DB kısıtı), iptal edilenin yerine yenisi düzenlenebilir.
+  activeKey    String?             @unique
   issuedAt     DateTime            @default(now()) @db.Timestamptz
   revokedAt    DateTime?           @db.Timestamptz
+  /// null: sistem iptali (ör. sonuç güncellendi)
+  revokedById  String?
   revokeReason String?
 
-  @@unique([eventId, userId, kind, awardKey])
+  @@index([eventId, kind])
+  @@index([userId])
 }
 
 // ───────────────────────── Bütçe, kaynak, organizasyon ─────────────────────────

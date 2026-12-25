@@ -7,6 +7,7 @@ import { forbidden, notFound, rule } from "@/lib/errors";
 import { formatDate } from "@/lib/utils";
 import { requireEventRole, requireOrganizer } from "@/modules/authz/policy";
 import { readSettings } from "@/modules/events/settings";
+import { revokeStaleAwards } from "@/modules/certificates/awards";
 import { notify } from "@/modules/notify/notifications";
 import { html5Url } from "./games";
 import { assertTeamMember } from "./teams";
@@ -360,6 +361,7 @@ export async function publishResults(eventId: string, input: z.infer<typeof publ
     await tx.award.deleteMany({ where: { category: { eventId } } });
     await tx.award.createMany({ data: rows });
     await tx.event.update({ where: { id: eventId }, data: { resultsAt } });
+    await revokeStaleAwards(eventId, tx);
   });
   await audit({ actorId: me.id, eventId, action: "results.publish", entityType: "Event", entityId: eventId, after: { awards: rows.length, resultsAt } });
   return { count: rows.length, resultsAt, visibleNow: resultsAt <= new Date(), when: formatDate(resultsAt, true) };
@@ -369,7 +371,11 @@ export async function publishResults(eventId: string, input: z.infer<typeof publ
 export async function withdrawResults(eventId: string, reason: string) {
   const me = await requireOrganizer(eventId);
   if (reason.trim().length < 5) throw rule("Gerekçe en az 5 karakter olmalı.");
-  const n = await db.award.deleteMany({ where: { category: { eventId } } });
+  const n = await db.$transaction(async (tx) => {
+    const r = await tx.award.deleteMany({ where: { category: { eventId } } });
+    await revokeStaleAwards(eventId, tx); // geri çekilen ödülün belgesi de geçerli kalmaz
+    return r;
+  });
   await audit({ actorId: me.id, eventId, action: "results.withdraw", entityType: "Event", entityId: eventId, after: { removed: n.count, reason: reason.trim() } });
 }
 
