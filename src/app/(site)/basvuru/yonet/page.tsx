@@ -6,7 +6,7 @@ import { CATEGORY_LABEL } from "@/modules/applications/selection";
 import { ApplicationForm } from "@/components/application-form";
 import { AuthCard } from "@/components/auth-card";
 import { EventThemeScope } from "@/components/event-theme";
-import { Doodles } from "@/components/sketch/doodles";
+import { PixelBits } from "@/components/story/pixel-art";
 import { ActionForm, SubmitButton } from "@/components/ui/form";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardTitle, Eyebrow } from "@/components/ui/card";
@@ -40,8 +40,8 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
 
   return (
     <EventThemeScope theme={app.event.activeTheme}>
-      <div className="grid-paper relative">
-        <Doodles seed="manage-app" count={4} />
+      <div className="relative">
+        <PixelBits seed="manage-app" count={4} />
         <div className="relative mx-auto flex max-w-4xl flex-col gap-6 px-5 py-12">
           {dogrulandi && <p role="status" className="rounded-[12px] border-2 border-pine bg-pine/10 p-4 font-semibold text-pine">✓ E-postan doğrulandı, başvurun değerlendirmeye alındı. Bu sayfanın bağlantısı e-postana da gönderildi.</p>}
           <Card raised className="relative">
@@ -63,12 +63,10 @@ export default async function ManagePage({ searchParams }: { searchParams: Promi
               <p className="mt-1 text-sm text-ink-soft">Son başvuru tarihine ({formatDate(app.event.applicationEnd, true)}) kadar değişiklik yapabilirsin.</p>
               <div className="mt-6">
                 <ApplicationForm
-                  mode="update"
                   action={updateApplicationAction.bind(null, token)}
                   core={ctx.form.core}
                   custom={ctx.form.custom}
                   faculties={ctx.faculties}
-                  domains={ctx.settings.selection.allowedEmailDomains}
                   eventId={app.eventId}
                   submitLabel="Değişiklikleri kaydet"
                   defaults={{

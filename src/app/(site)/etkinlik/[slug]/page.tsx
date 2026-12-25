@@ -5,9 +5,10 @@ import { cache } from "react";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/modules/auth/session";
 import { hasEventRole } from "@/modules/authz/policy";
+import { HOME_SECTIONS } from "@/modules/events/service";
 import { formatDate } from "@/lib/utils";
 import { EventThemeScope } from "@/components/event-theme";
-import { Doodles } from "@/components/sketch/doodles";
+import { PixelBits } from "@/components/story/pixel-art";
 import { Countdown } from "@/components/sketch/countdown";
 import { Journey, PHASE_LABEL } from "@/components/journey";
 import { ButtonLink } from "@/components/ui/button";
@@ -35,7 +36,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return e ? { title: e.name, description: e.description.slice(0, 160) } : { title: "Etkinlik bulunamadı" };
 }
 
-const DEFAULT_LAYOUT = ["hero", "timeline", "about", "rules", "faq", "sponsors", "games"];
+const DEFAULT_LAYOUT: string[] = [...HOME_SECTIONS];
 const SPONSOR_LABEL = { MAIN: "Ana sponsor", GOLD: "Altın", SILVER: "Gümüş", BRONZE: "Bronz", SUPPORTER: "Destekçi" } as Record<string, string>;
 
 /** Taslak etkinlik yalnızca organizatöre ön izleme olarak gösterilir. */
@@ -55,8 +56,8 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
   const { e, preview } = loaded;
   const now = new Date();
   const open = e.status === "PUBLISHED" && e.phase === "APPLICATION" && (!e.applicationStart || e.applicationStart <= now) && (!e.applicationEnd || e.applicationEnd > now);
-  const layoutRaw = Array.isArray(e.activeTheme?.homeLayout) ? (e.activeTheme!.homeLayout as unknown[]).filter((x): x is string => typeof x === "string") : [];
-  const layout = layoutRaw.length ? layoutRaw.filter((k) => DEFAULT_LAYOUT.includes(k)) : DEFAULT_LAYOUT;
+  const saved = (Array.isArray(e.activeTheme?.homeLayout) ? (e.activeTheme!.homeLayout as { key?: string; visible?: boolean }[]) : []).filter((x) => DEFAULT_LAYOUT.includes(x?.key ?? ""));
+  const layout = saved.length ? saved.filter((x) => x.visible).map((x) => x.key!) : DEFAULT_LAYOUT;
 
   const timeline: [string, Date | null, Date | null][] = [
     ["Başvuru", e.applicationStart, e.applicationEnd],
@@ -67,8 +68,8 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
 
   const sections: Record<string, React.ReactNode> = {
     hero: (
-      <section key="hero" className="grid-paper relative border-b-2 border-ink" style={e.activeTheme?.coverUrl ? { backgroundImage: `linear-gradient(color-mix(in srgb, var(--paper) 82%, transparent), color-mix(in srgb, var(--paper) 82%, transparent)), url("${encodeURI(e.activeTheme.coverUrl)}")`, backgroundSize: "cover" } : undefined}>
-        <Doodles seed={`event-${e.slug}`} count={6} />
+      <section key="hero" className="relative border-b-2 border-ink" style={e.activeTheme?.coverUrl ? { backgroundImage: `linear-gradient(color-mix(in srgb, var(--paper) 82%, transparent), color-mix(in srgb, var(--paper) 82%, transparent)), url("${encodeURI(e.activeTheme.coverUrl)}")`, backgroundSize: "cover" } : undefined}>
+        <PixelBits seed={`event-${e.slug}`} count={6} />
         <div className="relative mx-auto flex max-w-6xl flex-wrap items-center gap-10 px-5 py-14">
           <div className="flex min-w-0 flex-[999_1_480px] flex-col gap-5">
             {e.activeTheme?.logoUrl && <img src={e.activeTheme.logoUrl} alt="" className="h-16 w-auto self-start" />}
@@ -96,7 +97,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
               </div>
               {open && e.applicationEnd && (
                 <div className="mt-4 border-t-2 border-dashed border-line-strong pt-3">
-                  <Eyebrow>Başvuru kapanışına</Eyebrow>
+                  <p className="text-sm text-ink-soft">Başvuru kapanışına</p>
                   <Countdown target={e.applicationEnd.toISOString()} serverNow={now.toISOString()} compact />
                 </div>
               )}
@@ -199,7 +200,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
 
   return (
     <EventThemeScope theme={e.activeTheme}>
-      {preview && <p role="status" className="bg-highlight px-5 py-2 text-center font-mono text-sm font-bold text-[#22211f]">ÖN İZLEME · Bu etkinlik taslak; yalnızca organizatörler görebilir.</p>}
+      {preview && <p role="status" className="bg-highlight px-5 py-2 text-center font-mono text-sm font-bold text-[#1b2c25]">ÖN İZLEME · Bu etkinlik taslak; yalnızca organizatörler görebilir.</p>}
       {(layout.includes("hero") ? layout.flatMap((k) => (k === "hero" ? ["hero", "announcements"] : [k])) : ["announcements", ...layout]).map((k) => sections[k])}
       {(e.contactEmail || e.contactPhone) && (
         <section className="mx-auto max-w-6xl px-5 pb-12">

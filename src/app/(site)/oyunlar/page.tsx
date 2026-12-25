@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { publicGames } from "@/modules/jam/games";
-import { Doodles } from "@/components/sketch/doodles";
+import { PixelBits } from "@/components/story/pixel-art";
 import { Card, EmptyState, Eyebrow } from "@/components/ui/card";
 import { Badge, Stamp } from "@/components/ui/badge";
 import { Pagination } from "@/components/ui/pagination";
@@ -19,7 +19,7 @@ export default async function GamesGallery({ searchParams }: { searchParams: Pro
 
   return (
     <div className="relative mx-auto max-w-6xl px-4 py-10">
-      <Doodles seed="oyunlar" count={5} />
+      <PixelBits seed="oyunlar" count={5} />
       <Eyebrow>Arşiv</Eyebrow>
       <h1 className="mt-1 text-4xl font-extrabold sm:text-5xl">Oyunlar</h1>
       <p className="mt-2 max-w-2xl text-ink-soft">48 saatte kâğıttan ekrana. Tarayıcı simgesi olan oyunları hemen oynayabilirsiniz.</p>

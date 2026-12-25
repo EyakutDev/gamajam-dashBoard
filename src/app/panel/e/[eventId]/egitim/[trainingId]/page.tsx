@@ -140,7 +140,7 @@ export default async function TrainingPage({ params, searchParams }: { params: P
                       {[1, 2, 3, 4, 5].map((n) => (
                         <label key={n} className="cursor-pointer">
                           <input type="radio" name="rating" value={n} defaultChecked={myFeedback?.rating === n} className="peer sr-only" />
-                          <span className="flex size-10 items-center justify-center rounded-lg border-2 border-ink bg-card font-mono font-bold peer-checked:bg-highlight peer-checked:text-[#22211f] peer-focus-visible:outline-3 peer-focus-visible:outline-info">{n}</span>
+                          <span className="flex size-10 items-center justify-center rounded-lg border-2 border-ink bg-card font-mono font-bold peer-checked:bg-highlight peer-checked:text-[#1b2c25] peer-focus-visible:outline-3 peer-focus-visible:outline-info">{n}</span>
                         </label>
                       ))}
                     </div>

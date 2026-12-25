@@ -36,7 +36,7 @@ export function PanelNav({ items, title }: { items: Item[]; title: string }) {
                   onClick={() => setOpen(false)}
                   className={cn(
                     "rounded-lg px-3 py-2 text-[15px] font-medium",
-                    active(i.href) ? "bg-[#f2c230] text-[#22211f]" : "text-[#f6f3ec] hover:bg-white/10",
+                    active(i.href) ? "bg-[#f2b134] text-[#1b2c25]" : "text-[#f6f3ec] hover:bg-white/10",
                   )}
                 >
                   {i.label}

@@ -26,7 +26,7 @@ export function GamePlayer({ src, title }: { src: string; title: string }) {
             className="absolute inset-0 size-full border-0 bg-black"
           />
         ) : (
-          <button type="button" onClick={() => setOn(true)} className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-[#f6f1e7] focus-visible:outline-4 focus-visible:-outline-offset-8 focus-visible:outline-[#f2c230]">
+          <button type="button" onClick={() => setOn(true)} className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-[#f6f1e7] focus-visible:outline-4 focus-visible:-outline-offset-8 focus-visible:outline-[#f2b134]">
             <span className="flex size-20 items-center justify-center rounded-full border-4 border-current text-4xl">▶</span>
             <span className="font-heading text-xl font-extrabold">Tarayıcıda oyna</span>
             <span className="text-xs opacity-80">İzole ortamda çalışır · oturum bilgilerinize erişemez</span>

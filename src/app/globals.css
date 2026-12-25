@@ -1,4 +1,7 @@
 @import "tailwindcss";
+@import "@fontsource/jersey-10/400.css";
+@import "@fontsource/atkinson-hyperlegible/400.css";
+@import "@fontsource/atkinson-hyperlegible/700.css";
 @import "@fontsource-variable/bricolage-grotesque";
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/jetbrains-mono";
@@ -7,49 +10,50 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * "Atölye Defteri" tasarım dili.
+ * "Pikselköy" tasarım dili: renkler kasabanın gündüzünden, koyu tema gecesinden gelir.
  * Sistem renkleri değişkenlerdir; etkinlik teması (EventThemeScope) --accent, --highlight vb. değerleri
  * etkinliğe özel değerlerle ezer. Böylece her yılın görünümü kendi kaydında saklanır.
+ * Piksel yazı tipi yalnızca genel sayfaların başlıklarında (.gj-site); paneller sade kalır.
  */
 :root {
-  --paper: #f6f3ec;
-  --card: #fffdf8;
-  --ink: #22211f;
-  --ink-soft: #4a4640;
-  --muted: #6b655b;
-  --line: #e6e0d2;
-  --line-strong: #cfc7b6;
-  --accent: #d2452e;
+  --paper: #f4efdc;
+  --card: #fffbef;
+  --ink: #1b2c25;
+  --ink-soft: #3d5048;
+  --muted: #58695f;
+  --line: #e2dcc4;
+  --line-strong: #bfc3a8;
+  --accent: #c4452b;
   --accent-ink: #ffffff;
-  --highlight: #f2c230;
-  --pine: #2f6b4f;
-  --kraft: #b98a57;
-  --sticky: #fbe7a1;
-  --sticky-line: #e2c766;
-  --danger: #b3261e;
-  --info: #3e6fa0;
-  --font-heading: "Bricolage Grotesque Variable", system-ui, sans-serif;
-  --font-body: "Inter Variable", system-ui, sans-serif;
+  --highlight: #f2b134;
+  --pine: #2f6153;
+  --kraft: #8c5a34;
+  --sticky: #ffe9b0;
+  --sticky-line: #e0b95a;
+  --danger: #a8301a;
+  --info: #35707f;
+  --font-heading: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --font-body: "Atkinson Hyperlegible", system-ui, sans-serif;
   --shadow-hard: 4px 4px 0 var(--ink);
 }
 
 .dark {
-  --paper: #1c1b19;
-  --card: #262421;
-  --ink: #f1ece2;
-  --ink-soft: #cfc7b6;
-  --muted: #a39b8c;
-  --line: #34312c;
-  --line-strong: #4a4640;
-  --accent: #e8664f;
-  --accent-ink: #1c1b19;
-  --highlight: #e9bd3a;
-  --pine: #5aa37f;
-  --kraft: #c89d6d;
-  --sticky: #4a4226;
+  --paper: #14211c;
+  --card: #1b2c25;
+  --ink: #f5eedd;
+  --ink-soft: #cfd8cb;
+  --muted: #a3b5a8;
+  --line: #28402f;
+  --line-strong: #3d5a4d;
+  --accent: #f08a62;
+  --accent-ink: #14211c;
+  --highlight: #f2b134;
+  --pine: #7cc0a4;
+  --kraft: #d0a070;
+  --sticky: #40391f;
   --sticky-line: #6b5f33;
-  --danger: #f2867d;
-  --info: #7fa9d3;
+  --danger: #ff9a86;
+  --info: #8cc3cf;
   --shadow-hard: 4px 4px 0 #000;
 }
 
@@ -74,7 +78,7 @@
   --font-sans: var(--font-body);
   --font-heading: var(--font-heading);
   --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
-  --font-hand: "Caveat", cursive;
+  --font-hand: "Jersey 10", "Courier New", monospace;
   --shadow-hard: var(--shadow-hard);
   --shadow-hard-sm: 2px 2px 0 var(--ink);
 }
@@ -98,7 +102,64 @@ h1, h2, h3, h4 {
   letter-spacing: -0.01em;
 }
 
-/* Kareli defter zemini */
+.gj-site { --font-heading: "Jersey 10", "Courier New", monospace; }
+/* Jersey 10 tek ağırlıklıdır; tarayıcının uydurduğu kalınlık pikselleri bozar */
+.gj-site { font-synthesis: none; }
+.gj-site h1, .gj-site h2, .gj-site h3 { letter-spacing: 0; line-height: 1; }
+/* Piksel dünyada köşe yuvarlanmaz (yuvarlak rozetler hariç) */
+.gj-site [class*="rounded-"]:not([class*="rounded-full"]), .gj-site input, .gj-site select, .gj-site textarea { border-radius: 0; }
+
+/* ───────────────────────── Hikâye sahnesi ───────────────────────── */
+.story { display: flex; flex-direction: column; min-height: max(560px, calc(100dvh - 68px)); }
+.story-stage { position: relative; flex: 1 1 0; min-height: 250px; overflow: hidden; background: #6f8f86; }
+.story-stage canvas { position: absolute; left: 0; bottom: 0; image-rendering: pixelated; cursor: pointer; touch-action: manipulation; }
+.story-hud { position: absolute; inset: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 16px; pointer-events: none; }
+.story-hud > * { pointer-events: auto; }
+.story-hud h1 { font-size: clamp(28px, 3.4vw, 42px); color: #fff; text-shadow: 2px 2px #14211c; }
+.story-hud button { margin-left: auto; }
+.story-hud ol { display: flex; gap: 5px; }
+.story-hud li { width: 20px; height: 12px; background: #0008; box-shadow: inset 0 0 0 2px #14211c; }
+.story-hud li[data-state="on"] { background: #f2b134; }
+.story-hud li[data-state="now"] { background: #fff; }
+.story-hint { position: absolute; right: 12px; bottom: 10px; padding: 2px 8px; font-size: 14px; color: #f5eedd; background: #14211ccc; pointer-events: none; }
+/* Konuşma paneli her temada kasabanın gecesidir; içindeki form bileşenleri değişkenlerle uyum sağlar */
+.story-panel, .story-hud {
+  --paper: #14211c; --card: #14211c; --ink: #f5eedd; --ink-soft: #cfd8cb; --muted: #b9c9bd; --line: #3d5a4d; --line-strong: #3d5a4d;
+  --accent: #f2b134; --accent-ink: #14211c; --highlight: #f2b134; --pine: #7cc0a4; --danger: #ffb097; --info: #fff; --shadow-hard: none;
+}
+.story-panel {
+  display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 6px 20px; align-content: start; min-height: 216px;
+  padding: 16px max(16px, calc(50% - 480px)) 20px; color: var(--ink); background: #1b2c25; border-top: 4px solid #f2b134;
+  color-scheme: dark;
+}
+.story-panel input:not([type="checkbox"], [type="radio"], [type="file"]), .story-panel select, .story-panel textarea { border-color: #6d8c7d; }
+.story-panel label:has(input[type="radio"]:checked) { color: #14211c; box-shadow: none; }
+.story-panel label:has(input[type="radio"]:checked) span { color: #14211c; }
+/* Sarı tarih bandı iki temada da aynıdır */
+.story-dates { --ink: #1b2c25; --muted: #3d4a2c; --paper: #fffbef; color: #1b2c25; background: #f2b134; border-color: #1b2c25; }
+.story-face { width: 104px; height: 104px; image-rendering: pixelated; background: #466356; box-shadow: inset 0 0 0 3px #14211c; grid-row: span 2; }
+.story-who { font: 400 26px/1 var(--font-heading); color: #f2b134; }
+.story-say { min-height: 3em; max-width: 66ch; font-size: 19px; line-height: 1.5; }
+.story-act { min-width: 0; }
+.story .story-form.quiet > [role="alert"], .story .story-form > [role="status"] { display: none; }
+.story-sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 4px 24px; }
+.story-sum > div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; border-bottom: 2px dotted #3d5a4d; padding: 4px 0; }
+.story-sum dt { color: var(--muted); white-space: nowrap; font-size: 15px; }
+.story-sum dd { text-align: right; overflow-wrap: anywhere; }
+.story-sum button { min-height: 28px; margin-left: 6px; color: #f2b134; text-decoration: underline; cursor: pointer; }
+.gjc[data-on="true"] .gjc-screen .story { min-height: 100%; }
+@media (max-width: 640px) {
+  .story { min-height: calc(100dvh - 102px); }
+  .story-panel { grid-template-columns: 60px minmax(0, 1fr); gap: 6px 12px; padding-top: 12px; }
+  /* Sarı tarih bandı iki temada da aynıdır */
+.story-dates { --ink: #1b2c25; --muted: #3d4a2c; --paper: #fffbef; color: #1b2c25; background: #f2b134; border-color: #1b2c25; }
+.story-face { width: 60px; height: 60px; grid-row: auto; }
+  .story-say { font-size: 17px; }
+  .story-act { grid-column: 1 / -1; }
+  .story-hint { display: none; }
+}
+
+/* Kareli zemin (konsol çerçevesi) */
 .grid-paper {
   background-color: var(--paper);
   background-image:

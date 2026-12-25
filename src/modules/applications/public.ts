@@ -15,7 +15,7 @@ import { queueAndSend } from "@/modules/notify/email";
 import { claimFile } from "@/modules/files/service";
 import { getFormConfig, type CoreKey } from "./form-fields";
 
-const VERIFY_HOURS = 48;
+export const VERIFY_HOURS = 48;
 
 export async function getApplyContext(slug: string) {
   const event = await db.event.findUnique({ where: { slug }, include: { activeTheme: true } });
@@ -63,7 +63,8 @@ export function buildApplicationSchema(ctx: Pick<Ctx, "form" | "settings">, mode
     facultyId: z.string().min(1, "Fakülte seçin."),
     departmentId: z.string().min(1, "Bölüm seçin."),
     classYear: z.coerce.number().int().min(1, "Sınıf 1–6 arası.").max(6, "Sınıf 1–6 arası."),
-    gpa: z.coerce.number({ message: "Not ortalaması girin." }).min(s.selection.minGpa, `Asgari not ortalaması ${s.selection.minGpa}.`).max(4, "En fazla 4.00."),
+    // Türkçe yazımda ondalık ayırıcı virgüldür: "3,20" de geçerli
+    gpa: z.preprocess((v) => (typeof v === "string" ? v.replace(",", ".") : v), z.coerce.number({ message: "Not ortalaması girin." }).min(s.selection.minGpa, `Asgari not ortalaması ${s.selection.minGpa}.`).max(4, "En fazla 4.00.")),
     category: z.enum(["PROGRAMMER", "DESIGNER"], { message: "Kategori seçin." }),
     transcriptFileId: mode === "create" ? z.string().min(1, "Transkript yüklemelisiniz.") : z.string().optional(),
     githubUsername: opt("githubUsername", z.string().trim().regex(/^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,38})$/, "Geçersiz GitHub kullanıcı adı.")),
@@ -86,6 +87,22 @@ export function buildApplicationSchema(ctx: Pick<Ctx, "form" | "settings">, mode
   });
 }
 
+/**
+ * Hikâyeli formda duraktan durağa geçerken yalnızca verilen alanları denetler. Kurallar gönderimdekiyle aynı
+ * şemadan gelir; hiçbir şey kaydetmez ve o e-postayla başvuru olup olmadığını sızdırmaz.
+ */
+export async function checkApplicationFields(slug: string, raw: Record<string, unknown>, fields: string[]) {
+  const { ip } = await requestMeta();
+  await enforce(`apply-check:ip:${ip}`, 3000, 3600); // kampüs tek IP'den çıkabilir
+  const r = buildApplicationSchema(await getApplyContext(slug), "create").safeParse(raw);
+  const errors: Record<string, string[]> = {};
+  if (!r.success) for (const i of r.error.issues) {
+    const k = i.path.join(".");
+    if (fields.includes(k)) (errors[k] ??= []).push(i.message);
+  }
+  return errors;
+}
+
 /** Önceki etkinliklerde reddedilmiş (veya yedekte kalıp davet edilmemiş) başvuruyu tanır (kabul testi 03). */
 async function wasPreviouslyRejected(eventId: string, studentNo: string, email: string) {
   const prev = await db.application.count({
@@ -96,7 +113,7 @@ async function wasPreviouslyRejected(eventId: string, studentNo: string, email: 
 
 export async function submitApplication(slug: string, raw: Record<string, unknown>) {
   const { ip } = await requestMeta();
-  await enforce(`apply:ip:${ip}`, 8, 3600);
+  await enforce(`apply:ip:${ip}`, 300, 3600); // kampüs tek IP’den çıkabilir; kişi başı sınır aşağıda
   const ctx = await getApplyContext(slug);
   if (!ctx.open) throw rule("Başvurular şu an kapalı.");
   const data = parse(buildApplicationSchema(ctx, "create"), raw) as z.infer<ReturnType<typeof buildApplicationSchema>> & { email: string; studentNo: string };
