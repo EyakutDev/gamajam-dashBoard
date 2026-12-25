@@ -73,6 +73,8 @@ export const eventSettingsSchema = z.object({
     .prefault({}),
   certificates: z
     .object({
+      /** Sonuçlar açıklanınca koşulu sağlayanlara belgeler kendiliğinden düzenlenir */
+      autoIssue: z.boolean().default(true),
       participantRequiresAttendance: z.boolean().default(true),
       participantRequiresSubmission: z.boolean().default(true),
     })
