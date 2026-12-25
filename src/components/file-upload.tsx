@@ -19,6 +19,17 @@ function put(url: string, file: File, headers: Record<string, string>, onProgres
   });
 }
 
+/** Yükleme adresi al → doğrudan depoya gönder → sunucuda doğrulat. */
+export async function uploadFile(f: File, purpose: Purpose, eventId: string | undefined, onProgress: (p: number) => void, onChecking?: () => void) {
+  const slot = await requestUploadAction({ purpose, name: f.name, size: f.size, contentType: f.type || "application/octet-stream", eventId });
+  if (!slot.ok || !slot.data) throw new Error(slot.ok ? "Yükleme başlatılamadı" : slot.error);
+  await put(slot.data.url, f, slot.data.headers, onProgress);
+  onChecking?.();
+  const fin = await finalizeUploadAction(slot.data.fileId);
+  if (!fin.ok || !fin.data) throw new Error(fin.ok ? "Doğrulama başarısız" : fin.error);
+  return fin.data;
+}
+
 /**
  * Doğrudan depolamaya yükleme (ilerleme çubuğuyla). Tamamlanınca gizli input'a dosya kimliğini yazar;
  * form gönderildiğinde sunucu dosyanın sahipliğini ve doğrulandığını tekrar kontrol eder.
@@ -62,14 +73,9 @@ export function FileUpload({
     if (!f) return;
     setState({ status: "uploading", progress: 0 });
     try {
-      const slot = await requestUploadAction({ purpose, name: f.name, size: f.size, contentType: f.type || "application/octet-stream", eventId });
-      if (!slot.ok || !slot.data) throw new Error(slot.ok ? "Yükleme başlatılamadı" : slot.error);
-      await put(slot.data.url, f, slot.data.headers, (p) => setState((s) => ({ ...s, progress: p })));
-      setState((s) => ({ ...s, status: "checking", progress: 100 }));
-      const fin = await finalizeUploadAction(slot.data.fileId);
-      if (!fin.ok || !fin.data) throw new Error(fin.ok ? "Doğrulama başarısız" : fin.error);
-      setState({ status: "done", progress: 100, file: { id: fin.data.id, name: fin.data.name } });
-      onUploaded?.(fin.data);
+      const done = await uploadFile(f, purpose, eventId, (p) => setState((s) => ({ ...s, progress: p })), () => setState((s) => ({ ...s, status: "checking", progress: 100 })));
+      setState({ status: "done", progress: 100, file: { id: done.id, name: done.name } });
+      onUploaded?.(done);
     } catch (e) {
       setState({ status: "error", progress: 0, message: e instanceof Error ? e.message : "Yükleme başarısız" });
       if (inputRef.current) inputRef.current.value = "";
