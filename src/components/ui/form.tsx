@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, startTransition, useActionState, useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { createContext, startTransition, useActionState, useContext, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { initialActionState, type ActionResult } from "@/lib/action";
 import { cn } from "@/lib/utils";
@@ -95,6 +95,12 @@ export function ActionForm({
      </FormPending.Provider>
     </FormState.Provider>
   );
+}
+
+/** Alan hatalarını dışarıdan veren kapsam (adım adım denetlenen formlar için) */
+export function FieldErrors({ errors, children }: { errors: Record<string, string[] | undefined>; children: ReactNode }) {
+  const value = useMemo<ActionResult>(() => ({ ok: false, code: "VALIDATION", error: "", fieldErrors: errors }), [errors]);
+  return <FormState.Provider value={value}>{children}</FormState.Provider>;
 }
 
 export function useFormResult() {
