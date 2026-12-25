@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { db } from "@/lib/db";
 import { formatDate, renderTemplate } from "@/lib/utils";
 import { EventThemeScope } from "@/components/event-theme";
@@ -9,6 +8,7 @@ import { Countdown } from "@/components/sketch/countdown";
 import { Journey, PHASE_LABEL } from "@/components/journey";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { EventCard } from "@/components/event-card";
 import { Badge } from "@/components/ui/badge";
 
 export const revalidate = 60;
@@ -18,7 +18,7 @@ async function getHome() {
     where: { status: { in: ["PUBLISHED", "ARCHIVED"] } },
     orderBy: [{ year: "desc" }, { createdAt: "desc" }],
     take: 12,
-    include: { activeTheme: true, _count: { select: { games: { where: { isPublished: true } } } } },
+    include: { activeTheme: true, _count: { select: { games: { where: { isPublished: true } }, teams: true } } },
   });
   const featured = events.find((e) => e.status === "PUBLISHED" && e.phase !== "COMPLETED") ?? events[0] ?? null;
   return { events, featured };
@@ -46,7 +46,7 @@ export default async function HomePage() {
     ? [
         ...(featured.phase === "APPLICATION" ? [{ href: `/etkinlik/${featured.slug}/basvuru`, label: "Başvuruya başla" }] : []),
         ...(featured.phase === "JUDGING" || featured.phase === "COMPLETED" ? [{ href: "/oyunlar", label: "Oyunları oyna" }] : []),
-        { href: `/etkinlik/${featured.slug}`, label: "Etkinliği incele" },
+        { href: featured.phase === "COMPLETED" ? `/arsiv/${featured.slug}` : `/etkinlik/${featured.slug}`, label: "Etkinliği incele" },
       ]
     : [{ href: "/oyunlar", label: "Oyunlar" }];
 
@@ -123,17 +123,7 @@ export default async function HomePage() {
             <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {events.map((e) => (
                 <li key={e.id}>
-                  <Link href={e.status === "ARCHIVED" ? `/arsiv/${e.slug}` : `/etkinlik/${e.slug}`} className="group block h-full rounded-[14px] border-2 border-ink bg-card p-5 transition-transform hover:-translate-y-0.5 hover:shadow-hard">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-sm font-bold text-muted">{e.year}</span>
-                      <Badge tone={e.status === "ARCHIVED" ? "neutral" : e.phase === "APPLICATION" ? "pine" : "info"}>
-                        {e.status === "ARCHIVED" ? "Arşiv" : PHASE_LABEL[e.phase]}
-                      </Badge>
-                    </div>
-                    <h3 className="mt-2 text-2xl font-extrabold group-hover:text-accent">{e.name}</h3>
-                    <p className="mt-2 line-clamp-2 text-sm text-ink-soft">{e.description}</p>
-                    <p className="mt-3 text-xs text-muted">{e._count.games} yayınlanmış oyun</p>
-                  </Link>
+                  <EventCard e={e} />
                 </li>
               ))}
             </ul>
