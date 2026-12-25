@@ -134,7 +134,7 @@ export async function saveReview(eventId: string, appId: string, input: z.infer<
     await tx.applicationReviewScore.createMany({ data: Object.entries(input.scores).map(([criterionId, score]) => ({ reviewId: review.id, criterionId, score })) });
   });
   if (input.submit) await recomputeScore(eventId, appId);
-  await audit({ actorId: me.id, eventId, action: input.submit ? "review.submit" : "review.draft", entityType: "Application", entityId: appId, after: { total: Math.round(total * 10) / 10 } });
+  await audit({ actorId: me.id, eventId, action: input.submit ? "review.submit" : "review.draft", entityType: "Application", entityId: appId });
 }
 
 /** Nihai puan = organizatör puanlarının ortalaması + öncelik bonusları (ayarlardan). */
@@ -157,9 +157,10 @@ export async function recomputeScore(eventId: string, appId: string) {
 }
 
 export async function recomputeAll(eventId: string) {
-  await requireOrganizer(eventId);
+  const me = await requireOrganizer(eventId);
   const apps = await db.application.findMany({ where: { eventId, status: { in: ["SUBMITTED", "WAITLISTED"] } }, select: { id: true } });
   for (const a of apps) await recomputeScore(eventId, a.id);
+  await audit({ actorId: me.id, eventId, action: "review.recompute", entityType: "Event", entityId: eventId, after: { count: apps.length } });
   return apps.length;
 }
 

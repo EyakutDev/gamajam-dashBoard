@@ -4,7 +4,7 @@ const box = "min-h-11 rounded-[10px] border-2 border-ink bg-card px-3 text-[15px
 /** Albüm, gün ve tür süzgeci (JavaScript gerektirmez). */
 export function MediaFilter({ albums, value, view }: { albums: { id: string; title: string }[]; value: { album?: string; day?: string; kind?: string }; view?: string }) {
   return (
-    <form method="get" className="mb-5 flex flex-wrap items-end gap-3 text-sm font-semibold">
+    <form key={JSON.stringify(value)} method="get" className="mb-5 flex flex-wrap items-end gap-3 text-sm font-semibold">
       {view && <input type="hidden" name="g" value={view} />}
       {albums.length > 0 && <label className="flex min-w-40 flex-1 flex-col gap-1 sm:max-w-60">Albüm<select name="album" defaultValue={value.album ?? ""} className={box}><option value="">Hepsi</option>{albums.map((a) => <option key={a.id} value={a.id}>{a.title}</option>)}</select></label>}
       <label className="flex flex-col gap-1">Gün<input type="date" name="gun" defaultValue={value.day ?? ""} className={box} /></label>
