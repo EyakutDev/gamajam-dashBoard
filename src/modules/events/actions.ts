@@ -61,7 +61,7 @@ export async function updateSettingsAction(eventId: string, _: ActionResult, fd:
       jam: { maxBuildSizeMb: num(g("jam.maxBuildSizeMb")) },
       jury: { tieBreak: g("jury.tieBreak") },
       voting: { enabled: bool(g("voting.enabled")), startsAt: iso(g("voting.startsAt")), endsAt: iso(g("voting.endsAt")) },
-      certificates: { participantRequiresAttendance: bool(g("certificates.participantRequiresAttendance")), participantRequiresSubmission: bool(g("certificates.participantRequiresSubmission")) },
+      certificates: { autoIssue: bool(g("certificates.autoIssue")), participantRequiresAttendance: bool(g("certificates.participantRequiresAttendance")), participantRequiresSubmission: bool(g("certificates.participantRequiresSubmission")) },
       reminders: {
         applicationHoursBefore: num(g("reminders.applicationHoursBefore")),
         trainingHoursBefore: num(g("reminders.trainingHoursBefore")),
