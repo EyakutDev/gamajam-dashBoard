@@ -7,6 +7,7 @@ export type Column<T> = { header: string; value: (row: T) => string | number | b
 function safeCell(v: unknown): string {
   if (v === null || v === undefined) return "";
   if (v instanceof Date) return v.toISOString();
+  if (typeof v === "number") return String(v); // eksi sayı formül değildir
   const s = String(v);
   return /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
 }
