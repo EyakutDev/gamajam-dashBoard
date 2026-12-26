@@ -30,7 +30,7 @@ export async function listRateCards(eventId: string) {
 
 /**
  * Yeni tarife, aynı kapsamdaki (rol + kişi + eğitim) eski tarifeyi pasifleştirir; geçmiş silinmez.
- * Onaylanmış ya da ödenmiş hakedişler anlık görüntü olduğu için tarife değişikliğinden etkilenmez (kabul testi 17).
+ * Onaylanmış ya da ödenmiş hakedişler anlık görüntü olduğu için tarife değişikliğinden etkilenmez (kabul testi 16).
  */
 export async function saveRateCard(eventId: string, input: z.infer<typeof rateCardSchema>) {
   const me = await requireOrganizer(eventId);
@@ -69,6 +69,8 @@ export async function approveDuration(trainingId: string, input: z.infer<typeof 
   const created: string[] = [], updated: string[] = [], locked: string[] = [], missing: string[] = [];
 
   await db.$transaction(async (tx) => {
+    // İki organizatör aynı anda onaylarsa sıraya girerler; aynı hakediş iki kez oluşturulmaya çalışılmaz
+    await tx.$queryRaw`SELECT id FROM "Training" WHERE id = ${trainingId} FOR UPDATE`;
     await tx.training.update({ where: { id: trainingId }, data: { actualMinutes: input.actualMinutes, durationApprovedAt: new Date(), durationApprovedBy: user.id, status: "COMPLETED" } });
     for (const s of staff) {
       const existing = await tx.payout.findUnique({ where: { trainingId_userId: { trainingId, userId: s.userId } } });
@@ -80,8 +82,10 @@ export async function approveDuration(trainingId: string, input: z.infer<typeof 
         await tx.payout.create({ data: { eventId: training.eventId, trainingId, userId: s.userId, role: s.role, approvedMinutes: input.actualMinutes, hourlyRate: card.hourlyRate, amount: dec(amount) } });
         created.push(fullName(s.user));
       } else if (existing.approvedMinutes !== input.actualMinutes || !existing.hourlyRate.equals(card.hourlyRate)) {
+        // Okuma ile yazma arasında başka organizatör onayladıysa onaylı hakediş ezilmez
+        const r = await tx.payout.updateMany({ where: { id: existing.id, status: "PENDING" }, data: { approvedMinutes: input.actualMinutes, hourlyRate: card.hourlyRate, amount: dec(amount), role: s.role } });
+        if (!r.count) { locked.push(fullName(s.user)); continue; }
         await tx.payoutAdjustment.create({ data: { payoutId: existing.id, oldMinutes: existing.approvedMinutes, newMinutes: input.actualMinutes, oldAmount: existing.amount, newAmount: dec(amount), reason: input.reason || "Süre yeniden onaylandı", actorId: user.id } });
-        await tx.payout.update({ where: { id: existing.id }, data: { approvedMinutes: input.actualMinutes, hourlyRate: card.hourlyRate, amount: dec(amount), role: s.role } });
         updated.push(fullName(s.user));
       }
     }
@@ -90,7 +94,7 @@ export async function approveDuration(trainingId: string, input: z.infer<typeof 
   return { created, updated, locked, missing };
 }
 
-/** Tek hakedişte süre düzeltmesi. Ödenmiş hakediş değiştirilemez; onaylı olan yeniden onaya düşer. Her düzeltme kayıtlıdır (kabul testi 18). */
+/** Tek hakedişte süre düzeltmesi. Ödenmiş hakediş değiştirilemez; onaylı olan yeniden onaya düşer. Her düzeltme kayıtlıdır (kabul testi 17). */
 export async function adjustPayout(eventId: string, payoutId: string, newMinutes: number, reason: string) {
   const me = await requireOrganizer(eventId);
   if (!Number.isInteger(newMinutes) || newMinutes < 0 || newMinutes > 720) throw rule("Süre 0–720 dakika arası tam sayı olmalı.");
@@ -100,10 +104,12 @@ export async function adjustPayout(eventId: string, payoutId: string, newMinutes
   if (p.status === "PAID") throw rule("Ödenmiş hakediş değiştirilemez.");
   if (p.approvedMinutes === newMinutes) throw rule("Süre zaten bu değerde.");
   const amount = dec(fromCents(payoutAmountCents(newMinutes, p.hourlyRate)));
-  await db.$transaction([
-    db.payoutAdjustment.create({ data: { payoutId, oldMinutes: p.approvedMinutes, newMinutes, oldAmount: p.amount, newAmount: amount, reason: reason.trim(), actorId: me.id } }),
-    db.payout.update({ where: { id: payoutId }, data: { approvedMinutes: newMinutes, amount, status: "PENDING", approvedAt: null, approvedById: null } }),
-  ]);
+  await db.$transaction(async (tx) => {
+    // Koşullu güncelleme: arada ödenen ya da başkasının düzelttiği hakediş ezilmez
+    const r = await tx.payout.updateMany({ where: { id: payoutId, status: p.status, approvedMinutes: p.approvedMinutes }, data: { approvedMinutes: newMinutes, amount, status: "PENDING", approvedAt: null, approvedById: null } });
+    if (!r.count) throw rule("Hakediş başka biri tarafından güncellendi; sayfayı yenileyin.");
+    await tx.payoutAdjustment.create({ data: { payoutId, oldMinutes: p.approvedMinutes, newMinutes, oldAmount: p.amount, newAmount: amount, reason: reason.trim(), actorId: me.id } });
+  });
   await audit({ actorId: me.id, eventId, action: "payout.adjust", entityType: "Payout", entityId: payoutId, before: { minutes: p.approvedMinutes, amount: p.amount.toString(), status: p.status }, after: { minutes: newMinutes, amount: amount.toString() }, reason });
 }
 
@@ -117,7 +123,7 @@ export async function advancePayout(eventId: string, payoutId: string, to: "APPR
   if (NEXT[p.status] !== to) throw rule(`Hakediş ${p.status} durumundan ${to} durumuna geçemez.`);
   if (p.userId === me.id && !isAdmin(me)) throw rule("Kendi hakedişinizi onaylayamazsınız; başka bir organizatör onaylamalı.");
   const r = await db.payout.updateMany({
-    where: { id: payoutId, status: p.status },
+    where: { id: payoutId, status: p.status, approvedMinutes: p.approvedMinutes },
     data: to === "APPROVED" ? { status: to, approvedAt: new Date(), approvedById: me.id } : { status: to, paidAt: new Date(), paymentNote: note?.trim() || null },
   });
   if (!r.count) throw rule("Hakediş başka biri tarafından güncellendi; sayfayı yenileyin.");
