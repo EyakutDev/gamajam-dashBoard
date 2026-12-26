@@ -45,6 +45,9 @@ function smtp() {
   return transport;
 }
 
+/** RFC 2606/6761: gerçek kutusu olamayan alan adları (örnek etkinliklerin hesapları). Sunucuya gönderilmez. */
+export const isReservedAddress = (to: string) => /@(?:[^@]+\.)?(?:example\.(?:com|net|org)|example|test|invalid|local|localhost)$/i.test(to.trim());
+
 async function deliver(m: { to: string; subject: string; html: string; text: string }) {
   if (env.RESEND_API_KEY) {
     const res = await fetch("https://api.resend.com/emails", {
@@ -73,8 +76,9 @@ export async function sendEmail(id: string) {
   if (claimed.count === 0) return false;
   const m = await db.emailMessage.findUniqueOrThrow({ where: { id } });
   try {
-    await deliver(m);
-    await db.emailMessage.update({ where: { id }, data: { status: "SENT", sentAt: new Date(), lastError: null } });
+    const demo = isReservedAddress(m.to);
+    if (!demo) await deliver(m);
+    await db.emailMessage.update({ where: { id }, data: { status: "SENT", sentAt: new Date(), lastError: demo ? "Örnek adres: posta sunucusuna gönderilmedi" : null } });
     return true;
   } catch (e) {
     const backoffMin = Math.min(60, 2 ** m.attempts);
