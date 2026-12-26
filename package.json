@@ -18,7 +18,8 @@
     "db:reset": "prisma migrate reset --force",
     "db:backup": "bash scripts/backup.sh",
     "db:restore": "bash scripts/restore.sh",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "docs:uret": "vitest run -u yetki-matrisi veri-modeli"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1186.0",
