@@ -124,6 +124,19 @@ describe.skipIf(!enabled)("duyuru ve hatırlatmalar (entegrasyon)", () => {
     expect(await db.notification.count({ where: { userId: ids.p2, dedupeKey: { startsWith: "rem:submit:" } } })).toBe(0); // takımı yok
   });
 
+  it("bir etkinlikte hata çıkarsa diğerlerinin hatırlatması durmaz", async () => {
+    const bozuk = await db.event.create({ data: { slug: `${tag}-bozuk`, name: "Bozuk", year: 2099, description: "test", status: "PUBLISHED", createdAt: new Date(0) } });
+    await db.training.create({ data: { eventId: ids.event, title: "İkinci ders", startsAt: new Date(Date.now() + 3 * 3600e3), endsAt: new Date(Date.now() + 4 * 3600e3), plannedMinutes: 60 } });
+    const gercek = db.training.findMany.bind(db.training);
+    const casus = vi.spyOn(db.training, "findMany").mockImplementation(((a: { where?: { eventId?: string } }) => (a?.where?.eventId === bozuk.id ? Promise.reject(new Error("deneme hatası")) : gercek(a as never))) as never);
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const r = await rem.runReminders();
+    casus.mockRestore(); log.mockRestore();
+    await db.event.delete({ where: { id: bozuk.id } });
+    expect(r.failed).toBeGreaterThanOrEqual(1);
+    expect(await db.notification.count({ where: { userId: ids.p1, title: { contains: "İkinci ders" } } })).toBe(1);
+  });
+
   it("Teams webhook yalnızca Microsoft adreslerine izin verir", async () => {
     const { eventSettingsSchema } = await import("@/modules/events/settings");
     expect(eventSettingsSchema.safeParse({ integrations: { teamsWebhookUrl: "https://169.254.169.254/latest" } }).success).toBe(false);

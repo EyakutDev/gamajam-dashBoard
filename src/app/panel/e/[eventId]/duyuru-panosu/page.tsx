@@ -23,7 +23,7 @@ export default async function AnnouncementBoard({ params }: { params: Promise<{ 
                 {a.isNew && <div className="absolute -right-2 -top-3"><Stamp tilt={6}>Yeni</Stamp></div>}
                 <p className="font-mono text-xs text-muted">{formatDate(a.publishAt, true)}{a.pinned && " · sabitlendi"}</p>
                 <h2 className="mt-1 font-heading text-2xl font-extrabold">{a.title}</h2>
-                {has("ORGANIZER") && <p className="mt-1"><Badge>{a.audience.length ? a.audience.map((r) => ROLE_LABEL[r]).join(", ") : "Herkes"}</Badge></p>}
+                {has("ORGANIZER") && <p className="mt-1"><Badge className="whitespace-normal">{a.audience.length ? a.audience.map((r) => ROLE_LABEL[r]).join(", ") : "Herkes"}</Badge></p>}
                 <p className="mt-3 whitespace-pre-line">{a.body}</p>
               </Card>
             </li>

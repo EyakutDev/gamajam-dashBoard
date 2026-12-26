@@ -82,7 +82,7 @@ describe.skipIf(!enabled)("kamp akışı (entegrasyon)", () => {
     await expect(tr.assignTrainingStaff(t.id, ids.p1, "INSTRUCTOR")).rejects.toThrow();
   });
 
-  it("QR: geçerli kod GEÇ olarak kaydeder, ikinci okutma yeni kayıt oluşturmaz", async () => {
+  it("KT-09: QR geçerli kodu GEÇ olarak kaydeder, ikinci okutma yeni kayıt oluşturmaz", async () => {
     await as(ids.ins);
     const qr = await att.currentQr(trainingId);
     expect(qr.open).toBe(true);
@@ -95,7 +95,7 @@ describe.skipIf(!enabled)("kamp akışı (entegrasyon)", () => {
     expect(await db.attendance.count({ where: { trainingId } })).toBe(1);
   });
 
-  it("QR: süresi dolmuş, sahte ve katılımcı olmayanın okutması reddedilir", async () => {
+  it("KT-08: süresi dolmuş, sahte ve katılımcı olmayanın okutması reddedilir", async () => {
     const s = await db.event.findUniqueOrThrow({ where: { id: ids.event } });
     const validity = (s.settings as { attendance?: { qrValiditySeconds?: number } }).attendance?.qrValiditySeconds ?? 60;
     const old = logic.signQr(trainingId, Date.now() - 5 * validity * 1000, validity, env.APP_SECRET);
@@ -137,7 +137,7 @@ describe.skipIf(!enabled)("kamp akışı (entegrasyon)", () => {
     expect(t.actualMinutes).toBe(55);
   });
 
-  it("onay akışı: PENDING → APPROVED → PAID; geri ya da atlamalı geçiş yok, kendi hakedişini onaylayamaz", async () => {
+  it("KT-16: onay akışı PENDING → APPROVED → PAID; geri ya da atlamalı geçiş yok, kendi hakedişini onaylayamaz", async () => {
     await as(ids.org);
     const mine = await db.payout.findFirstOrThrow({ where: { trainingId, userId: ids.ins } });
     await expect(pay.advancePayout(ids.event, mine.id, "PAID")).rejects.toThrow();
@@ -158,7 +158,7 @@ describe.skipIf(!enabled)("kamp akışı (entegrasyon)", () => {
     await pay.advancePayout(ids.event, o2.id, "APPROVED");
   });
 
-  it("düzeltme PayoutAdjustment yazar ve hakedişi yeniden onaya döndürür", async () => {
+  it("KT-17: süre düzeltmesi PayoutAdjustment yazar ve hakedişi yeniden onaya döndürür", async () => {
     await as(ids.org);
     const o2 = await db.payout.findFirstOrThrow({ where: { trainingId, userId: ids.org2 } });
     await pay.adjustPayout(ids.event, o2.id, 45, "Eğitim erken bitti");

@@ -20,7 +20,8 @@ const schema = z.object({
   SMTP_SECURE: z.enum(["true", "false"]).default("false"),
   RESEND_API_KEY: z.string().optional(),
   MAIL_FROM: z.string().default("BAÜN Game Jam <noreply@gamejam.local>"),
-  // Dosya depolama (S3 uyumlu: MinIO / Cloudflare R2)
+  // Dosya depolama (S3 uyumlu: MinIO / Cloudflare R2). S3 boşsa dosyalar bu klasöre yazılır
+  LOCAL_STORAGE_DIR: z.string().default(".storage"),
   S3_ENDPOINT: z.string().optional(),
   S3_REGION: z.string().default("auto"),
   S3_ACCESS_KEY_ID: z.string().optional(),

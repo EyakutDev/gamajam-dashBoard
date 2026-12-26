@@ -99,7 +99,7 @@ function Row({ a, eventId }: { a: SelectionApp; eventId: string }) {
       <Td><AppStatusBadge status={a.status} /></Td>
       <Td>
         {a.invite && (() => { const [t, tone] = INVITE[a.invite.status]; return <div><Badge tone={tone}>{t}</Badge><div className="text-xs text-muted">son: {formatDate(a.invite.deadline, true)}{a.invite.fromReserve ? " · yedekten" : ""}</div></div>; })()}
-        {a.mail && (() => { const [t, tone] = MAIL[a.mail.status] ?? ["?", "neutral"]; return <div className="mt-1"><Badge tone={tone}>E-posta: {t}</Badge>{a.mail.lastError && <div className="max-w-48 truncate text-xs text-danger" title={a.mail.lastError}>{a.mail.lastError}</div>}</div>; })()}
+        {a.mail && (() => { const [t, tone] = MAIL[a.mail.status] ?? ["?", "neutral"]; return <div className="mt-1"><Badge tone={tone}>E-posta: {t}</Badge>{a.mail.lastError && <div className={`max-w-48 truncate text-xs ${a.mail.status === "SENT" ? "text-muted" : "text-danger"}`} title={a.mail.lastError}>{a.mail.lastError}</div>}</div>; })()}
       </Td>
       <Td className="min-w-72">
         <div className="flex flex-col gap-2">
