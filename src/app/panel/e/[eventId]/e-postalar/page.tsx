@@ -44,7 +44,7 @@ export default async function EmailsPage({ params, searchParams }: { params: Pro
               <tr key={m.id}>
                 <Td className="font-mono text-xs">{m.to}</Td>
                 <Td>{m.subject}<div className="font-mono text-[11px] text-muted">{m.templateKey}</div></Td>
-                <Td><Badge tone={ST[m.status][1]}>{ST[m.status][0]}</Badge>{m.lastError && <div className="max-w-56 truncate text-xs text-danger" title={m.lastError}>{m.lastError}</div>}</Td>
+                <Td><Badge tone={ST[m.status][1]}>{ST[m.status][0]}</Badge>{m.lastError && <div className={cn("max-w-56 truncate text-xs", m.status === "SENT" ? "text-muted" : "text-danger")} title={m.lastError}>{m.lastError}</div>}</Td>
                 <Td className="font-mono">{m.attempts}</Td>
                 <Td className="text-xs">{m.sentAt ? `Gönderim: ${formatDate(m.sentAt, true)}` : `Oluşturma: ${formatDate(m.createdAt, true)}`}{m.status === "FAILED" && <div className="text-muted">Sonraki: {formatDate(m.nextAttemptAt, true)}</div>}</Td>
                 <Td>{m.status !== "SENT" && <ActionForm action={retryEmailAction.bind(null, eventId, m.id)}><SubmitButton size="sm" variant="ghost">Şimdi dene</SubmitButton></ActionForm>}</Td>
