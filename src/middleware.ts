@@ -13,7 +13,8 @@ export function middleware(req: NextRequest) {
   if (pathname.startsWith("/api/") && !SAFE.has(req.method) && !EXEMPT.some((p) => pathname.startsWith(p))) {
     const origin = req.headers.get("origin");
     const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
-    if (!origin || new URL(origin).host !== host) {
+    // "null" ya da bozuk Origin da reddedilir (URL.canParse olmadan 500 dönerdi)
+    if (!origin || !URL.canParse(origin) || new URL(origin).host !== host) {
       return NextResponse.json({ error: "Geçersiz istek kaynağı." }, { status: 403 });
     }
   }

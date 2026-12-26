@@ -4,7 +4,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { audit } from "@/lib/audit";
-import { notFound, rule } from "@/lib/errors";
+import { forbidden, notFound, rule } from "@/lib/errors";
 import { enforce } from "@/lib/rate-limit";
 import { parseLocalDateTime } from "@/lib/time";
 import { formatDate } from "@/lib/utils";
@@ -192,7 +192,7 @@ export const feedbackSchema = z.object({ rating: z.coerce.number().int().min(1, 
 
 export async function giveFeedback(trainingId: string, input: z.infer<typeof feedbackSchema>) {
   const { user, training, isParticipant } = await requireTraining(trainingId, "view");
-  if (!isParticipant) throw rule("Geri bildirimi yalnızca katılımcılar verebilir.");
+  if (!isParticipant) throw forbidden("Geri bildirimi yalnızca katılımcılar verebilir.");
   if (training.status === "CANCELLED") throw rule("İptal edilen eğitime geri bildirim verilemez.");
   if (training.startsAt > new Date()) throw rule("Geri bildirim eğitim başladıktan sonra açılır.");
   await db.trainingFeedback.upsert({

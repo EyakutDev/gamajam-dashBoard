@@ -14,7 +14,7 @@ export const getPanelEvent = cache(async (eventId: string) => {
   const event = await db.event.findUnique({ where: { id: eventId }, include: { activeTheme: true } });
   if (!event) notFound();
   const admin = isAdmin(user);
-  const roles: EventRole[] = admin ? ["ORGANIZER"] : await getEventRoles(user.id, eventId);
+  const roles: EventRole[] = [...new Set([...(admin ? (["ORGANIZER"] as const) : []), ...(await getEventRoles(user.id, eventId))])];
   if (roles.length === 0) notFound(); // yetkisiz etkinliğin varlığı da gizlenir
   const has = (...r: EventRole[]) => roles.some((x) => r.includes(x));
   return { user, event, roles, has, admin };
