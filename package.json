@@ -19,7 +19,8 @@
     "db:backup": "bash scripts/backup.sh",
     "db:restore": "bash scripts/restore.sh",
     "postinstall": "prisma generate",
-    "docs:uret": "vitest run yetki-matrisi veri-modeli --update"
+    "docs:uret": "vitest run yetki-matrisi veri-modeli --update",
+    "test:performans": "tsx tests/performans/yuk.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1186.0",

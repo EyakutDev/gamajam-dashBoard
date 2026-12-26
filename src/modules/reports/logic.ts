@@ -15,7 +15,11 @@ export function outcome(label: string, apps: AppRow[]): Outcome {
 
 export function groupOutcomes<T extends AppRow>(apps: T[], key: (a: T) => string, order: "count" | "label" = "count"): Outcome[] {
   const groups = new Map<string, T[]>();
-  for (const a of apps) groups.set(key(a), [...(groups.get(key(a)) ?? []), a]);
+  for (const a of apps) {
+    const k = key(a), g = groups.get(k);
+    if (g) g.push(a);
+    else groups.set(k, [a]);
+  }
   const rows = [...groups].map(([k, v]) => outcome(k, v));
   return rows.sort((a, b) => (order === "count" ? b.applied - a.applied : 0) || a.label.localeCompare(b.label, "tr", { numeric: true }));
 }

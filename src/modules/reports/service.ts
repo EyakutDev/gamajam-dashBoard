@@ -51,12 +51,17 @@ function outcomeSection(id: string, title: string, first: string, rows: Outcome[
 /* ── Başvuru ve kabul ── */
 async function applications(eventId: string, f: Filters) {
   const where = { eventId, emailVerifiedAt: { not: null }, ...appWhere(f) };
-  const [raw, unverified, event] = await Promise.all([
-    db.application.findMany({ where, select: { status: true, category: true, classYear: true, previouslyRejected: true, studentNo: true, anonymizedAt: true, submittedAt: true, faculty: { select: { name: true } }, department: { select: { name: true } }, invite: { select: { status: true } } } }),
+  // Fakülte, bölüm ve davet ayrı okunup burada eşlenir; satır başına ilişki yüklemekten belirgin biçimde hızlıdır
+  const [raw, faculties, departments, invites, unverified, event] = await Promise.all([
+    db.application.findMany({ where, select: { id: true, status: true, category: true, classYear: true, previouslyRejected: true, studentNo: true, anonymizedAt: true, submittedAt: true, facultyId: true, departmentId: true } }),
+    db.faculty.findMany({ select: { id: true, name: true } }),
+    db.department.findMany({ select: { id: true, name: true } }),
+    db.participationInvite.findMany({ where: { eventId }, select: { applicationId: true, status: true } }),
     db.application.count({ where: { ...where, emailVerifiedAt: null } }),
     db.event.findUniqueOrThrow({ where: { id: eventId }, select: { year: true, createdAt: true, quotaProgrammer: true, quotaDesigner: true } }),
   ]);
-  const apps = raw.map((a) => ({ ...a, invite: a.invite?.status ?? null }));
+  const fac = new Map(faculties.map((x) => [x.id, x.name])), dep = new Map(departments.map((x) => [x.id, x.name])), inv = new Map(invites.map((x) => [x.applicationId, x.status]));
+  const apps = raw.map((a) => ({ ...a, faculty: fac.get(a.facultyId) ?? "—", department: dep.get(a.departmentId) ?? "—", invite: inv.get(a.id) ?? null }));
   // Önceki etkinliklere başvuru: yalnızca var/yok bilgisi okunur
   const earlier = new Set((await db.application.findMany({ where: { studentNo: { in: apps.filter((a) => !a.anonymizedAt).map((a) => a.studentNo) }, eventId: { not: eventId }, emailVerifiedAt: { not: null }, event: { createdAt: { lt: event.createdAt } } }, select: { studentNo: true }, distinct: ["studentNo"] })).map((a) => a.studentNo));
   const all = outcome("Toplam", apps);
@@ -76,8 +81,8 @@ async function applications(eventId: string, f: Filters) {
   const sections: Section[] = [
     { id: "surec", title: "Başvurudan katılıma", cols: [t("Aşama"), i("Kişi"), p("Başvuruya oranı"), t("Açıklama")], rows: [step("Başvuru", all.applied, "E-postasını doğrulayanlar"), step("Kabul", all.accepted, "Davet gönderilenler"), step("Katılımı onayladı", all.confirmed, "Davete olumlu yanıt verenler"), step("Yedek", all.waitlisted, "Yedek listede bekleyenler"), step("Ret", all.rejected, ""), step("Geri çekildi", withdrawn, "Vazgeçen, daveti reddeden ya da süresi dolan"), step("Değerlendirmede", pending, "Henüz karar verilmemiş")] },
     outcomeSection("kategori", "Programcı ve tasarımcı", "Kategori", groupOutcomes(apps, (a) => CAT[a.category])),
-    outcomeSection("fakulte", "Fakültelere göre", "Fakülte", groupOutcomes(apps, (a) => a.faculty.name)),
-    outcomeSection("bolum", "Bölümlere göre", "Bölüm", groupOutcomes(apps, (a) => a.department.name)),
+    outcomeSection("fakulte", "Fakültelere göre", "Fakülte", groupOutcomes(apps, (a) => a.faculty)),
+    outcomeSection("bolum", "Bölümlere göre", "Bölüm", groupOutcomes(apps, (a) => a.department)),
     outcomeSection("sinif", "Sınıflara göre", "Sınıf", groupOutcomes(apps, (a) => `${a.classYear}. sınıf`, "label")),
     outcomeSection("tekrar", "Tekrar başvuranlar", "Başvuran", groupOutcomes(apps, kind), "Kişisel verisi saklama süresi dolduğu için silinen eski başvurular eşleştirilemez."),
     { id: "zaman", title: days[0]?.weekly ? "Haftalık başvuru sayısı" : "Günlük başvuru sayısı", timeline: true, cols: [t(days[0]?.weekly ? "Hafta başlangıcı" : "Gün"), i("Başvuru")], rows: days.map((d) => ({ cells: [formatDate(d.start), d.n], bar: { a: d.n, max } })) },
