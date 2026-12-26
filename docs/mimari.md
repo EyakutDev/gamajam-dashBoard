@@ -7,6 +7,7 @@
 - [Dosya yükleme](#dosya-yükleme)
 - [HTML5 oyunların yalıtılması](#html5-oyunların-yalıtılması)
 - [Zamanlanmış işler](#zamanlanmış-işler)
+- [Önbellek](#önbellek)
 - [Dış hizmet kapanırsa](#dış-hizmet-kapanırsa)
 - [Nereyi değiştirmeliyim?](#nereyi-değiştirmeliyim)
 
@@ -95,6 +96,7 @@ Her modülde aynı ayrım vardır:
 | `applications` | Başvuru, seçim, kabul | `reports`, `export` | Raporlar, dışa aktarma |
 | `camp` | Eğitim, yoklama, hakediş | `archive`, `privacy` | Arşiv, saklama süreleri |
 | `jam` | Takım, tema, teslim, jüri, oy | `audit` | Denetim kaydı |
+| `search` | Hızlı arama | | |
 | `announce`, `notify` | Duyuru, e-posta, bildirim | `story` | Hikâyeli başvuru metinleri |
 
 ## Bir isteğin yolculuğu
@@ -166,6 +168,21 @@ süresi dolan verileri temizler, belgeleri düzenler, e-posta kuyruğunu işler.
 - Her iş **tekrar çalıştırılınca aynı sonucu verir**; iki çağrı üst üste gelse bile ileti iki kez gitmez.
 - Bir işin hatası diğerlerini durdurmaz.
 - **Süreye bağlı kurallar zamanlanmış işi beklemez.** Temanın açıklanması ve teslimin kapanması her istekte sunucu saatiyle hesaplanır; iş gecikse de kural gecikmez.
+
+## Önbellek
+
+| Ne? | Ne kadar? | Neden? |
+|---|---|---|
+| GitHub bilgisi | 24 saat, veritabanında; değişmediyse yeniden indirilmez | GitHub'ın saatlik istek sınırı |
+| Aynı istekteki yinelenen sorgular (oturum, rol, etkinlik) | İstek boyunca | Aynı sorgu iki kez çalışmaz |
+| Derleme dosyaları, yazı tipleri | Kalıcı; adları içeriğe göre değişir | Tarayıcı ve service worker (`public/sw.js`) |
+| Fotoğraf adresleri | 60 saniye, yalnızca kişinin tarayıcısında | İmzalı adres kısa ömürlüdür |
+
+Sayfaların kendisi önbelleğe alınmaz: başlık kişiye özeldir ve kontenjan, süre, oylama gibi bilgilerin eski görünmesi yanlış karar verdirir.
+Yük testinde buna gerek de görülmedi ([test raporu](test-raporu.md)).
+
+**Yükleniyor göstergesi:** `loading.tsx` bilerek kullanılmaz. Kullanılsaydı yanıt hemen 200 ile başlar, yetkisiz sayfalar 404 döndüremezdi. Yerine
+bağlantıya tıklanınca üstte ilerleme çizgisi çıkar (`src/components/nav-progress.tsx`).
 
 ## Dış hizmet kapanırsa
 

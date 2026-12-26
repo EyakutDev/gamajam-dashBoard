@@ -3,7 +3,7 @@
  * Gerekenler: docker compose up -d --wait (PostgreSQL ve S3 deposu). Tarayıcı yolu gerekiyorsa PW_CHROMIUM.
  * --yaz: testleri yeniden çalıştırmaz, .rapor klasöründeki son sonuçlardan raporu yazar.
  */
-import { execSync } from "node:child_process";
+import { execSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -14,6 +14,7 @@ const kosul = (komut: string, env: Record<string, string> = {}) => {
   console.log(`\n▶ ${komut}`);
   try { execSync(komut, { stdio: "inherit", env: { ...process.env, ...env } }); return true; } catch { return false; }
 };
+const birlikte = (komut: string, env: Record<string, string> = {}) => new Promise<boolean>((bitti) => spawn(komut, { shell: true, stdio: "inherit", env: { ...process.env, ...env } }).on("close", (k) => bitti(k === 0)));
 const cikti = (komut: string) => { try { return execSync(komut, { stdio: ["ignore", "pipe", "ignore"] }).toString().trim(); } catch (e) { return String((e as { stdout?: Buffer }).stdout ?? "").trim(); } };
 
 if (!process.argv.includes("--yaz")) {
@@ -21,10 +22,16 @@ if (!process.argv.includes("--yaz")) {
   mkdirSync(".rapor", { recursive: true });
   const t = { DATABASE_URL: TEST_DB, DIRECT_URL: TEST_DB, S3_TEST_ENDPOINT: process.env.S3_TEST_ENDPOINT ?? "http://localhost:9000" };
   if (!kosul("npx prisma migrate deploy", t)) throw new Error("Test veritabanı kurulamadı.");
-  const tsc = kosul("npx tsc --noEmit"), lint = kosul("npx eslint src tests scripts prisma --max-warnings 0");
+  if (!kosul("npx prisma generate")) throw new Error("Prisma istemcisi üretilemedi.");
+  // Birbirine bağlı olmayan denetimler aynı anda; tarayıcı ve yük testi, ölçüm bozulmasın diye sonra ve tek başına.
+  // Derleme, tip denetiminin okuduğu .next/types klasörünü yazdığı için onu bekler.
+  const [[tsc, derleme], lint] = await Promise.all([
+    birlikte("npx tsc --noEmit").then(async (ok) => [ok, await birlikte("npx next build")]),
+    birlikte("npx eslint src tests scripts prisma --max-warnings 0"),
+    birlikte("npx vitest run --reporter=default --reporter=json --outputFile.json=.rapor/vitest.json", t),
+  ]);
   writeFileSync(".rapor/durum.json", JSON.stringify({ tsc, lint, tarih: new Date().toISOString() }));
-  kosul("npx vitest run --reporter=default --reporter=json --outputFile.json=.rapor/vitest.json", t);
-  if (!kosul("npm run build")) throw new Error("Derleme başarısız.");
+  if (!derleme) throw new Error("Derleme başarısız.");
   kosul("npx playwright test --trace off --reporter=list,json", { PLAYWRIGHT_JSON_OUTPUT_FILE: ".rapor/playwright.json" });
   kosul("npx tsx tests/performans/yuk.ts");
   writeFileSync(".rapor/audit.json", cikti("npm audit --json"));

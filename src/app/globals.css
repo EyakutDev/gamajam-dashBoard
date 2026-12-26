@@ -332,3 +332,8 @@ html:not(.dark) .event-scope {
 @layer base {
   .grid > * { min-width: 0; }
 }
+
+/* Sayfa geçişi göstergesi: kısa geçişlerde görünmesin diye geç başlar */
+.nav-progress { transform-origin: left; animation: nav-progress 8s 150ms cubic-bezier(.1, .7, .2, 1) both; }
+@keyframes nav-progress { from { transform: scaleX(0); } to { transform: scaleX(.95); } }
+@media (prefers-reduced-motion: reduce) { .nav-progress { animation: none; } }

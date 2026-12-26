@@ -64,6 +64,7 @@ Her ok bir güven sınırıdır: karşıdan gelen hiçbir veri denetlenmeden kul
 | Bir etkinliğin yetkisini diğerine taşıma | Aynı | `yetki-siniri.test.ts`: her işlemden sonra diğer etkinliğin bütün satırları karşılaştırılır |
 | Rolü istemciden gönderme | İstemciden rol okunmaz, her istekte veritabanından alınır | Yetki matrisi |
 | Yeni eklenen işlemde denetimi unutma | Etiketi olmayan işlem testi düşürür; girişsiz açık işlemler gerekçeli bir listededir | `yetki-matrisi.test.ts` |
+| Aramanın yetkisiz kayıt göstermesi | Sonuçlar kişinin rollerine göre sorgulanır; yetkisi olmayan kaydın varlığı da belli olmaz | `arama.test.ts` |
 | Temanın erken sızması | Açıklanma anından önce hiçbir yanıta konmaz, organizatör dışında kimseye | KT-11, sayfa kaynağı da taranır |
 
 ### Girdi ve çıktı (ASVS V1, V2, V3)
@@ -95,6 +96,7 @@ Her ok bir güven sınırıdır: karşıdan gelen hiçbir veri denetlenmeden kul
 
 - **Azaltma:** GitHub'dan yalnızca herkese açık bilgi alınır. Arşivde kişisel veri gösterilmez (`archive-privacy.test.ts`).
 - **Süre:** saklama süreleri `src/modules/privacy/policy.ts` içindedir. Gizlilik sayfası aynı değerleri gösterir, zamanlanmış iş aynı değerleri uygular; ikisi ayrışamaz. Örnek: transkript etkinlikten 6 ay, başvuru 2 yıl sonra silinir ya da anonimleşir.
+- **Ortak bilgisayar:** çevrimdışı destek yalnızca herkese aynı olan dosyaları saklar; panel, API ve kişisel sayfalar tarayıcıda saklanmaz (`uygulama.spec.ts`).
 - **Silme hakkı:** yönetici kişinin verisini siler; takım, puan ve ödeme satırları adsız kalır.
 - **Geliştirme:** depoda ve testlerde yalnızca uydurma kişiler vardır. `example.com` adreslerine posta gönderilmez.
 
@@ -118,6 +120,7 @@ Her ok bir güven sınırıdır: karşıdan gelen hiçbir veri denetlenmeden kul
 | Halk oyu | 5 / dk | 40 / saat |
 | Oyun teslimi | 30 / saat (takım) | – |
 | Belge doğrulama | – | 40 / 10 dk |
+| Hızlı arama | 240 / dk | 600 / dk (girişsiz) |
 | Yorum, beğeni, paylaşım, bildirim | 20 / 10 dk, 120 / dk, 60 / saat, 20 / saat | – |
 
 IP sınırları yüksektir çünkü kampüs ağındaki bütün öğrenciler tek IP'den görünebilir; asıl sınır kişi başınadır.

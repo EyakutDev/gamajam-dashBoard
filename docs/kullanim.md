@@ -2,6 +2,10 @@
 
 Panele girince soldaki menüde yalnızca rolünüze açık sayfalar görünür. Birden fazla rolünüz varsa hepsi alt alta gelir.
 
+**Hızlı arama:** başlıktaki büyüteç ya da **Ctrl+K** (Mac'te ⌘K). Sayfa, eğitim ve oyun; organizatörseniz aday ve takım adı yazın. Ok tuşlarıyla gezilir, Enter açar.
+
+**Telefona yükleme:** *Hesabım* sayfasındaki *Uygulama olarak yükle* kartı. Bağlantı yokken site "Bağlantı yok" sayfası gösterir; veriler çevrimdışı saklanmaz.
+
 - [Aday](#aday) · [Katılımcı](#katılımcı) · [Eğitmen ve yardımcı eğitmen](#eğitmen-ve-yardımcı-eğitmen) · [Jüri](#jüri) · [Organizatör](#organizatör) · [Sistem yöneticisi](#sistem-yöneticisi) · [Ziyaretçi](#ziyaretçi)
 
 ## Aday
@@ -17,7 +21,7 @@ Panele girince soldaki menüde yalnızca rolünüze açık sayfalar görünür. 
 | Sayfa | Ne yaparsınız? |
 |---|---|
 | Panelim | Katılımı onaylama, sıradaki eğitim, takımınız |
-| Eğitim programı | Program, materyaller, soru sorma, geri bildirim. Takviminize abone olabilirsiniz |
+| Eğitim programı | Liste ya da takvim görünümü, materyaller, soru sorma, geri bildirim. Takviminize abone olabilirsiniz |
 | Jam Pasaportu | Hangi eğitime katıldığınız ve devam oranınız |
 | Yaratıcı girdiler | Kavram, renk ve cümle; takımınızın ilham panosuna gider |
 | Takımım | Görev panosu, geliştirme günlüğü, destek talebi, takım profili |
@@ -51,7 +55,7 @@ Diğer jürilerin puanlarını göremezsiniz.
 ### Etkinlik öncesi
 
 1. **Etkinlik ayarları:** tarihler, kontenjan, öncelik puanları, devam eşiği, takım büyüklüğü, form alanları, sık sorulan sorular.
-2. **Görsel tema:** renk, görsel ve hikâye metinleri. *Yayın ön izlemesi* ile kaydetmeden bakın. Eski sürümlere dönebilirsiniz.
+2. **Görsel tema:** renk, görsel ve hikâye metinleri. Sayfa bölümlerinin (takvim, ekip, sponsor, sık sorulanlar…) sırasını ve görünürlüğünü de buradan seçin. *Yayın ön izlemesi* ile kaydetmeden bakın. Eski sürümlere dönebilirsiniz.
 3. **Kriterler:** başvuru ve jüri kriterleri ile ağırlıkları.
 4. **Ekip ve roller:** organizatör, eğitmen, yardımcı ve jüri. Eğitmenler için hazır Teams mesajı da buradadır.
 5. *Genel bakış* sayfasında *Yayın durumu*nu **Yayında** yapın.

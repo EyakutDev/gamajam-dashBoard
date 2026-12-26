@@ -29,8 +29,8 @@ describe("belgeler kodla uyumlu", () => {
     const komutlar = Object.keys(JSON.parse(oku("package.json")).scripts), testler = readdirSync(path.join(kok, "tests"), { recursive: true, encoding: "utf8" }).map((f) => path.basename(f)), eksik: string[] = [];
     for (const b of belgeler) {
       const s = oku(b);
-      for (const [, f] of s.matchAll(/`((?:src|scripts|prisma|tests|docs|docker|\.github)\/[\w()[\]./-]+)`/g)) if (!existsSync(path.join(kok, f))) eksik.push(`${b}: ${f}`);
-      for (const [, f] of s.matchAll(/`([\w-]+\.test\.ts)`/g)) if (!testler.includes(f)) eksik.push(`${b}: ${f}`);
+      for (const [, f] of s.matchAll(/`((?:src|public|scripts|prisma|tests|docs|docker|\.github)\/[\w()[\]./-]+)`/g)) if (!existsSync(path.join(kok, f))) eksik.push(`${b}: ${f}`);
+      for (const [, f] of s.matchAll(/`([\w-]+\.(?:test|spec)\.ts)`/g)) if (!testler.includes(f)) eksik.push(`${b}: ${f}`);
       for (const [, k] of s.matchAll(/npm run ([\w:-]+)/g)) if (!komutlar.includes(k)) eksik.push(`${b}: npm run ${k}`);
     }
     expect(eksik).toEqual([]);
@@ -60,7 +60,7 @@ describe("belgeler kodla uyumlu", () => {
   it("hız sınırı tablosu koddaki sayılarla aynı", () => {
     const kod = (readdirSync(path.join(kok, "src"), { recursive: true, encoding: "utf8" }).filter((f) => /\.ts$/.test(f)).map((f) => oku(`src/${f}`)).join("\n")), s = oku("docs/tehdit-analizi.md");
     const satir = (ad: string) => s.split("\n").find((l) => l.startsWith(`| ${ad}`)) ?? "";
-    for (const [ad, onek, metin] of [["Giriş", "login:acct:", "5 / 15 dk"], ["Giriş", "login:ip:", "30 / 15 dk"], ["Şifre sıfırlama", "reset:acct:", "3 / saat"], ["Şifre sıfırlama", "reset:ip:", "10 / saat"], ["Başvuru gönderme", "apply:email:", "3 / saat"], ["Başvuru gönderme", "apply:ip:", "300 / saat"], ["Dosya yükleme", "upload:user:", "120 / saat"], ["Dosya yükleme", "upload:anon:", "600 / saat"], ["QR yoklama", "checkin:user:", "20 / 10 dk"], ["QR yoklama", "checkin:ip:", "120 / 10 dk"], ["Halk oyu", "vote:u:", "5 / dk"], ["Halk oyu", "vote:ip:", "40 / saat"], ["Oyun teslimi", "submit:", "30 / saat"], ["Belge doğrulama", "cert-verify:", "40 / 10 dk"]] as const) {
+    for (const [ad, onek, metin] of [["Giriş", "login:acct:", "5 / 15 dk"], ["Giriş", "login:ip:", "30 / 15 dk"], ["Şifre sıfırlama", "reset:acct:", "3 / saat"], ["Şifre sıfırlama", "reset:ip:", "10 / saat"], ["Başvuru gönderme", "apply:email:", "3 / saat"], ["Başvuru gönderme", "apply:ip:", "300 / saat"], ["Dosya yükleme", "upload:user:", "120 / saat"], ["Dosya yükleme", "upload:anon:", "600 / saat"], ["QR yoklama", "checkin:user:", "20 / 10 dk"], ["QR yoklama", "checkin:ip:", "120 / 10 dk"], ["Halk oyu", "vote:u:", "5 / dk"], ["Halk oyu", "vote:ip:", "40 / saat"], ["Oyun teslimi", "submit:", "30 / saat"], ["Belge doğrulama", "cert-verify:", "40 / 10 dk"], ["Hızlı arama", "search:u:", "240 / dk"], ["Hızlı arama", "search:ip:", "600 / dk"]] as const) {
       const m = new RegExp(`enforce\\(\`${onek}[^\`]*\`, (\\d+), ([\\d* ]+)`).exec(kod), sn = m![2].split("*").reduce((a, x) => a * Number(x), 1);
       const [n, sure] = metin.split(" / "), beklenen = sure === "saat" ? 3600 : sure === "dk" ? 60 : parseInt(sure) * 60;
       expect([Number(m![1]), sn], onek).toEqual([Number(n), beklenen]);

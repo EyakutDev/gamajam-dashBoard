@@ -7,6 +7,7 @@ import { getCurrentUser } from "@/modules/auth/session";
 import { updateProfileAction } from "@/modules/auth/actions";
 import { ActionForm, Field, Input, SubmitButton, Textarea } from "@/components/ui/form";
 import { Card, CardTitle, PageHeader } from "@/components/ui/card";
+import { InstallCard } from "@/components/pwa";
 import { buttonClass } from "@/components/ui/button";
 
 export const metadata = { title: "Hesabım" };
@@ -31,6 +32,7 @@ export default async function AccountPage() {
           <SubmitButton className="self-start">Kaydet</SubmitButton>
         </ActionForm>
       </Card>
+      <InstallCard />
       <Card>
         <CardTitle>Açık oturumlar</CardTitle>
         <p className="mt-1 text-sm text-ink-soft">Şifre değiştirdiğinde diğer tüm oturumlar otomatik kapatılır.</p>
