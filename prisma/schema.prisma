@@ -29,6 +29,7 @@ enum EventRole {
   PARTICIPANT
 }
 
+/// Kişi hesabı. Etkinlikteki görevi burada değil EventRoleAssignment tablosunda durur.
 model User {
   id                 String     @id @default(cuid())
   email              String     @unique
@@ -88,6 +89,7 @@ model User {
   @@index([lastName, firstName])
 }
 
+/// Açık oturumlar. Çerezdeki değerin yalnızca özeti saklanır; iptal edilen oturum hemen düşer.
 model Session {
   id         String    @id // SHA-256(token) – ham token yalnızca çerezde
   userId     String
@@ -172,6 +174,7 @@ enum EventPhase {
   COMPLETED
 }
 
+/// Etkinlik: tarihler, aşama, kontenjan ve iş kuralı ayarları.
 model Event {
   id               String      @id @default(cuid())
   slug             String      @unique
@@ -241,6 +244,7 @@ model Event {
   @@index([status])
 }
 
+/// Kişinin bir etkinlikteki rolü. Geri alınan rol silinmez, revokedAt dolar.
 model EventRoleAssignment {
   id        String    @id @default(cuid())
   eventId   String
@@ -281,6 +285,7 @@ model EventTheme {
   @@unique([eventId, version])
 }
 
+/// Etkinlik sayfasındaki sık sorulan sorular.
 model Faq {
   id       String @id @default(cuid())
   eventId  String
@@ -298,6 +303,7 @@ enum SponsorCategory {
   MEDIA
 }
 
+/// Sponsorlar; nakdi ve ayni destek.
 model Sponsor {
   id                String          @id @default(cuid())
   eventId           String
@@ -318,6 +324,7 @@ model Sponsor {
 
 // ───────────────────────── Başvuru ve seçim ─────────────────────────
 
+/// Başvuru formundaki fakülte listesi.
 model Faculty {
   id           String        @id @default(cuid())
   name         String        @unique
@@ -326,6 +333,7 @@ model Faculty {
   applications Application[]
 }
 
+/// Fakültelerin bölümleri.
 model Department {
   id           String        @id @default(cuid())
   facultyId    String
@@ -385,6 +393,7 @@ enum SelectionList {
   RESERVE
 }
 
+/// Başvuru. Hesap gerektirmez; kabulde kişi hesabına bağlanır.
 model Application {
   id                 String            @id @default(cuid())
   eventId            String
@@ -470,6 +479,7 @@ enum ReviewStatus {
   SUBMITTED
 }
 
+/// Bir organizatörün bir başvuruya verdiği bağımsız değerlendirme ve özel notu.
 model ApplicationReview {
   id            String       @id @default(cuid())
   applicationId String
@@ -486,6 +496,7 @@ model ApplicationReview {
   @@unique([applicationId, reviewerId])
 }
 
+/// Değerlendirmenin kriter kriter puanı.
 model ApplicationReviewScore {
   id          String            @id @default(cuid())
   reviewId    String
@@ -513,6 +524,7 @@ enum InviteStatus {
   EXPIRED
 }
 
+/// Kabul edilen adayın katılım onayı ve son tarihi.
 model ParticipationInvite {
   id            String       @id @default(cuid())
   eventId       String
@@ -589,6 +601,7 @@ enum TrainingStatus {
   CANCELLED
 }
 
+/// Eğitim oturumu; planlanan ve onaylanan süre.
 model Training {
   id                 String         @id @default(cuid())
   eventId            String
@@ -622,6 +635,7 @@ enum StaffRole {
   ASSISTANT
 }
 
+/// Eğitime atanan eğitmen ve yardımcı eğitmenler.
 model TrainingStaff {
   id         String    @id @default(cuid())
   trainingId String
@@ -643,6 +657,7 @@ enum MaterialType {
   LINK
 }
 
+/// Eğitim notu, sunum, kod, video ya da bağlantı.
 model TrainingMaterial {
   id         String       @id @default(cuid())
   trainingId String
@@ -658,6 +673,7 @@ model TrainingMaterial {
   createdAt  DateTime     @default(now()) @db.Timestamptz
 }
 
+/// Katılımcı soruları ve yanıtları.
 model TrainingQuestion {
   id           String    @id @default(cuid())
   trainingId   String
@@ -672,6 +688,7 @@ model TrainingQuestion {
   createdAt    DateTime  @default(now()) @db.Timestamptz
 }
 
+/// Katılımcının eğitime verdiği puan ve yorum.
 model TrainingFeedback {
   id         String   @id @default(cuid())
   trainingId String
@@ -734,6 +751,7 @@ model Payout {
   @@index([eventId, status])
 }
 
+/// Hakediş düzeltmeleri: eski ve yeni süre, tutar, gerekçe.
 model PayoutAdjustment {
   id         String   @id @default(cuid())
   payoutId   String
@@ -759,6 +777,7 @@ enum AttendanceMethod {
   MANUAL
 }
 
+/// Kişinin bir eğitimdeki yoklama durumu.
 model Attendance {
   id          String           @id @default(cuid())
   trainingId  String
@@ -775,6 +794,7 @@ model Attendance {
   @@index([userId])
 }
 
+/// Yoklama değişiklik geçmişi.
 model AttendanceChange {
   id           String            @id @default(cuid())
   attendanceId String
@@ -795,6 +815,7 @@ enum CreativeKind {
   SENTENCE
 }
 
+/// Katılımcının kavram, renk ve cümle girdileri.
 model CreativeInput {
   id        String       @id @default(cuid())
   eventId   String
@@ -809,6 +830,7 @@ model CreativeInput {
   @@unique([eventId, userId, kind, slot])
 }
 
+/// Takımların yerleştirildiği salon ya da laboratuvar.
 model Workspace {
   id       String  @id @default(cuid())
   eventId  String
@@ -822,6 +844,7 @@ model Workspace {
   @@unique([eventId, name])
 }
 
+/// Takım; adı, logosu ve çalışma alanı.
 model Team {
   id          String     @id @default(cuid())
   eventId     String
@@ -869,6 +892,7 @@ enum TeamGenerationStatus {
   DISCARDED
 }
 
+/// Otomatik takım dağıtımının ön izlemeleri ve geçmişi. Aynı tohum aynı sonucu verir.
 model TeamGeneration {
   id          String               @id @default(cuid())
   eventId     String
@@ -882,6 +906,7 @@ model TeamGeneration {
   appliedAt   DateTime?            @db.Timestamptz
 }
 
+/// Takım değişiklik geçmişi ve gerekçeleri.
 model TeamChange {
   id        String   @id @default(cuid())
   teamId    String
@@ -913,6 +938,7 @@ enum TaskStatus {
   DONE
 }
 
+/// Takımın kendi görev listesi.
 model TeamTask {
   id          String     @id @default(cuid())
   teamId      String
@@ -927,6 +953,7 @@ model TeamTask {
   updatedAt   DateTime   @updatedAt @db.Timestamptz
 }
 
+/// Takımın geliştirme günlüğü.
 model DevlogPost {
   id        String   @id @default(cuid())
   teamId    String
@@ -944,6 +971,7 @@ enum SupportStatus {
   RESOLVED
 }
 
+/// Takımın eğitmenlerden destek talebi.
 model SupportRequest {
   id          String        @id @default(cuid())
   eventId     String
@@ -964,6 +992,7 @@ model SupportRequest {
   @@index([eventId, status])
 }
 
+/// Takımın oyunu ve kalıcı sayfası.
 model Game {
   id                String    @id @default(cuid())
   eventId           String
@@ -1020,6 +1049,7 @@ model GameSubmission {
   @@unique([gameId, version])
 }
 
+/// Oyunun ekran görüntüleri.
 model GameScreenshot {
   id     String     @id @default(cuid())
   gameId String
@@ -1029,6 +1059,7 @@ model GameScreenshot {
   order  Int        @default(0)
 }
 
+/// Oyunda kimin ne yaptığı.
 model GameCredit {
   id       String @id @default(cuid())
   gameId   String
@@ -1040,6 +1071,7 @@ model GameCredit {
   @@unique([gameId, userId])
 }
 
+/// Bir jüri üyesinin bir oyuna verdiği değerlendirme. Onaylanınca kilitlenir.
 model JuryEvaluation {
   id          String       @id @default(cuid())
   gameId      String
@@ -1056,6 +1088,7 @@ model JuryEvaluation {
   @@unique([gameId, juryId])
 }
 
+/// Jüri değerlendirmesinin kriter kriter puanı.
 model JuryScore {
   id           String         @id @default(cuid())
   evaluationId String
@@ -1073,6 +1106,7 @@ enum AwardSource {
   MANUAL
 }
 
+/// Ödül kategorisi; kaynağı jüri, halk oyu ya da elle seçim.
 model AwardCategory {
   id          String      @id @default(cuid())
   eventId     String
@@ -1090,6 +1124,7 @@ model AwardCategory {
   @@index([eventId])
 }
 
+/// Kategoride derece alan oyunlar.
 model Award {
   id         String        @id @default(cuid())
   categoryId String
@@ -1122,6 +1157,7 @@ model PublicVote {
 
 // ───────────────────────── Duyuru ve bildirim ─────────────────────────
 
+/// Rol bazlı, planlanabilen duyurular.
 model Announcement {
   id          String      @id @default(cuid())
   eventId     String?
@@ -1146,6 +1182,7 @@ model Announcement {
   @@index([dispatchedAt, publishAt])
 }
 
+/// Uygulama içi bildirimler.
 model Notification {
   id        String    @id @default(cuid())
   userId    String
@@ -1174,6 +1211,7 @@ enum ModerationStatus {
   HIDDEN
 }
 
+/// Fotoğraf albümleri.
 model MediaAlbum {
   id        String      @id @default(cuid())
   eventId   String
@@ -1183,6 +1221,7 @@ model MediaAlbum {
   items     MediaItem[]
 }
 
+/// Paylaşılan fotoğraf ve videolar.
 model MediaItem {
   id         String           @id @default(cuid())
   eventId    String
@@ -1208,6 +1247,7 @@ model MediaItem {
   @@index([albumId])
 }
 
+/// Beğeniler.
 model MediaLike {
   id      String    @id @default(cuid())
   mediaId String
@@ -1218,6 +1258,7 @@ model MediaLike {
   @@unique([mediaId, userId])
 }
 
+/// Yorumlar.
 model MediaComment {
   id        String           @id @default(cuid())
   mediaId   String
@@ -1233,6 +1274,7 @@ model MediaComment {
   @@index([mediaId, createdAt])
 }
 
+/// Paylaşımda etiketlenen kişi ya da takım.
 model MediaTag {
   id      String    @id @default(cuid())
   mediaId String
@@ -1252,6 +1294,7 @@ enum ReportStatus {
   DISMISSED
 }
 
+/// Uygunsuz içerik bildirimleri.
 model MediaReport {
   id         String       @id @default(cuid())
   mediaId    String
@@ -1281,6 +1324,7 @@ enum CertificateKind {
   AWARD
 }
 
+/// Etkinliğin belge şablonları.
 model CertificateTemplate {
   id        String          @id @default(cuid())
   eventId   String
@@ -1296,6 +1340,7 @@ model CertificateTemplate {
   @@unique([eventId, kind])
 }
 
+/// Düzenlenmiş belge; numarasıyla herkes doğrulayabilir.
 model Certificate {
   id           String              @id @default(cuid())
   number       String              @unique
@@ -1341,6 +1386,7 @@ enum BudgetSource {
   MEAL
 }
 
+/// Bütçe kategorisi ve planlanan tutarı.
 model BudgetCategory {
   id      String        @id @default(cuid())
   eventId String
@@ -1356,6 +1402,7 @@ model BudgetCategory {
   @@unique([eventId, source])
 }
 
+/// Gelir ve gider kayıtları.
 model BudgetItem {
   id          String     @id @default(cuid())
   eventId     String
@@ -1385,6 +1432,7 @@ enum EquipmentKind {
   OTHER
 }
 
+/// Ekipman envanteri.
 model Equipment {
   id          String                @id @default(cuid())
   eventId     String
@@ -1399,6 +1447,7 @@ model Equipment {
   @@unique([eventId, serialNo])
 }
 
+/// Ekipmanın takıma ya da çalışma alanına tahsisi.
 model EquipmentAllocation {
   id          String    @id @default(cuid())
   equipmentId String
@@ -1417,6 +1466,7 @@ model EquipmentAllocation {
   @@index([workspaceId])
 }
 
+/// Yemek ve ikram planı.
 model MealPlan {
   id          String   @id @default(cuid())
   eventId     String
@@ -1433,6 +1483,7 @@ model MealPlan {
   @@index([eventId, date])
 }
 
+/// Organizatörler arasındaki görev dağılımı.
 model OrganizerTask {
   id          String     @id @default(cuid())
   eventId     String
@@ -1474,6 +1525,7 @@ enum FilePurpose {
   TEAM_LOGO
 }
 
+/// Yüklenen her dosyanın kaydı. Dosyanın kendisi depodadır; tür, içerik denetiminden sonra READY olur.
 model FileObject {
   id           String         @id @default(cuid())
   key          String         @unique
