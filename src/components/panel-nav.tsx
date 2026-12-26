@@ -1,9 +1,15 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+
+/** Sayfa sunucudan gelene kadar tıklanan satırda döner; kısa geçişlerde göz kırpmasın diye geç belirir. */
+function Pending() {
+  const { pending } = useLinkStatus();
+  return <span aria-hidden="true" className={cn("ml-2 inline-block size-3 rounded-full border-2 border-current border-t-transparent align-middle opacity-0", pending && "animate-spin opacity-100 transition-opacity delay-150")} />;
+}
 
 type Item = { href: string; label: string; group: string };
 
@@ -39,7 +45,7 @@ export function PanelNav({ items, title }: { items: Item[]; title: string }) {
                     active(i.href) ? "bg-[#f2b134] text-[#1b2c25]" : "text-[#f6f3ec] hover:bg-white/10",
                   )}
                 >
-                  {i.label}
+                  {i.label}<Pending />
                 </Link>
               ))}
           </div>

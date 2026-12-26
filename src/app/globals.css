@@ -327,3 +327,8 @@ html:not(.dark) .event-scope {
   .wall-qr > div { width: 96px; }
   .wall-qr svg { width: 96px; margin: 0; }
 }
+
+/* Izgara hücresi içeriği kadar değil sütunu kadar geniş olsun: içindeki tablo sayfayı itmek yerine kendi kutusunda kayar */
+@layer base {
+  .grid > * { min-width: 0; }
+}
