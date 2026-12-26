@@ -10,8 +10,6 @@ const schema = z.object({
   DATABASE_URL: z.string().min(1),
   APP_SECRET: z.string().min(32).default("dev-only-secret-change-me-0123456789abcdef"),
   CRON_SECRET: z.string().min(16).default("dev-cron-secret-123456"),
-  ALLOWED_EMAIL_DOMAINS: z.string().default("ogr.balikesir.edu.tr,balikesir.edu.tr"),
-  STUDENT_EMAIL_DOMAIN: z.string().default("ogr.balikesir.edu.tr"),
   // E-posta
   SMTP_HOST: z.string().optional(),
   SMTP_PORT: z.coerce.number().default(1025),
@@ -20,7 +18,7 @@ const schema = z.object({
   SMTP_SECURE: z.enum(["true", "false"]).default("false"),
   RESEND_API_KEY: z.string().optional(),
   MAIL_FROM: z.string().default("BAÜN Game Jam <noreply@gamejam.local>"),
-  // Dosya depolama (S3 uyumlu: MinIO / Cloudflare R2). S3 boşsa dosyalar bu klasöre yazılır
+  // Dosya depolama (S3 uyumlu: üretimde Cloudflare R2, yerelde RustFS). S3 boşsa dosyalar bu klasöre yazılır
   LOCAL_STORAGE_DIR: z.string().default(".storage"),
   S3_ENDPOINT: z.string().optional(),
   S3_REGION: z.string().default("auto"),

@@ -17,7 +17,7 @@ export default async function SharePage({ params }: { params: Promise<{ eventId:
   const options = await shareOptions(eventId);
   return (
     <>
-      <PageHeader eyebrow={event.name} title="Galeriye ekle" description="Fotoğraflardaki konum ve cihaz bilgisi yüklenirken silinir." />
+      <PageHeader eyebrow={event.name} title="Galeriye ekle" description="Fotoğraflardaki konum ve cihaz bilgisi yüklenirken silinir; videolardaki silinmez." />
       <ActionForm action={shareMediaAction.bind(null, eventId)} className="flex max-w-2xl flex-col gap-6">
         <MediaUploads name="fileIds" eventId={eventId} max={MAX_BATCH} />
         <Field name="videoUrl" label="YouTube bağlantısı" hint="Uzun videolar için dosya yerine bağlantı ekle."><Input name="videoUrl" type="url" inputMode="url" placeholder="https://youtu.be/…" /></Field>
