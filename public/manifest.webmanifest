@@ -1,10 +1,23 @@
 {
+  "id": "/",
   "name": "BAÜN Game Jam",
   "short_name": "Game Jam",
+  "description": "Balıkesir Üniversitesi Oyun Geliştirme Kampı ve Game Jam",
   "start_url": "/panel",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#f6f3ec",
-  "theme_color": "#22211f",
+  "background_color": "#f4efdc",
+  "theme_color": "#1b2c25",
   "lang": "tr",
-  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Panelim", "url": "/panel" },
+    { "name": "Bildirimler", "url": "/panel/bildirimler" },
+    { "name": "Oyunlar", "url": "/oyunlar" }
+  ]
 }

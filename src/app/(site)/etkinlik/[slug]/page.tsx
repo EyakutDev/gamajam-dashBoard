@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { getCurrentUser } from "@/modules/auth/session";
 import { hasEventRole } from "@/modules/authz/policy";
 import { SPONSOR_LABEL } from "@/modules/events/labels";
-import { HOME_SECTIONS } from "@/modules/events/service";
+import { HOME_SECTIONS, publicCrew } from "@/modules/events/service";
 import { formatDate } from "@/lib/utils";
 import { EventThemeScope } from "@/components/event-theme";
 import { PublicPhotos } from "@/components/media/public-photos";
@@ -17,8 +17,6 @@ import { Journey, PHASE_LABEL } from "@/components/journey";
 import { ButtonLink } from "@/components/ui/button";
 import { Card, CardTitle, Eyebrow, StickyNote } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-
-export const revalidate = 60;
 
 const getEvent = cache(async (slug: string, preview = false) =>
   db.event.findFirst({
@@ -61,7 +59,10 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
   const photos = preview ? { items: [] } : await publicMedia(e.id, 6, "photo");
   const open = e.status === "PUBLISHED" && e.phase === "APPLICATION" && (!e.applicationStart || e.applicationStart <= now) && (!e.applicationEnd || e.applicationEnd > now);
   const saved = (Array.isArray(e.activeTheme?.homeLayout) ? (e.activeTheme!.homeLayout as { key?: string; visible?: boolean }[]) : []).filter((x) => DEFAULT_LAYOUT.includes(x?.key ?? ""));
-  const layout = saved.length ? saved.filter((x) => x.visible).map((x) => x.key!) : DEFAULT_LAYOUT;
+  // Tema kaydedildikten sonra siteye eklenen bölümler de görünür
+  const added = DEFAULT_LAYOUT.filter((k) => !saved.some((x) => x.key === k));
+  const layout = saved.length ? [...saved.filter((x) => x.visible).map((x) => x.key!), ...added] : DEFAULT_LAYOUT;
+  const crew = layout.includes("crew") ? await publicCrew(e.id) : [];
 
   const timeline: [string, Date | null, Date | null][] = [
     ["Başvuru", e.applicationStart, e.applicationEnd],
@@ -173,6 +174,21 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
               </li>
             ))}
           </ul>
+        </div>
+      </section>
+    ) : null,
+    crew: crew.length ? (
+      <section key="crew" className="mx-auto max-w-6xl px-5 py-12">
+        <h2 className="text-3xl font-extrabold">Ekip</h2>
+        <div className="mt-5 grid gap-4 md:grid-cols-3">
+          {crew.map(([title, people]) => (
+            <div key={title} className="rounded-[14px] border-2 border-ink bg-card p-5">
+              <h3 className="text-xl font-extrabold">{title}</h3>
+              <ul className="mt-3 flex flex-col gap-2">
+                {people.map((p) => <li key={p.id}><strong>{p.name}</strong>{p.topics.length > 0 && <span className="block text-sm text-ink-soft">{p.topics.join(", ")}</span>}</li>)}
+              </ul>
+            </div>
+          ))}
         </div>
       </section>
     ) : null,

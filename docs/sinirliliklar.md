@@ -10,6 +10,7 @@ Güvenlikle ilgili kabul edilen riskler ayrı: [tehdit analizi](tehdit-analizi.m
 | Aynı eğitmene ya da salona çakışan iki eğitim verilirse uyarı çıkmaz | Program elle kontrol edilmelidir | *Eğitim programı* sayfası saate göre sıralıdır |
 | Davetli katılımını reddederse raporlarda "kabul edilen" sayısında kalır, yanında onay durumu gösterilir | Kabul oranı katılım oranından yüksek görünebilir | Onaylayan sayısına bakın |
 | Verisi silinen ya da anonimleşen eski başvuru, aynı kişinin yeni başvurusuyla eşleştirilemez | O kişi "önceki yıl reddedildi" önceliğini almaz | Bilerek böyle; saklama süresi 2 yıldır |
+| Çevrimdışıyken panel ve formlar açılmaz | Bağlantı gerekir | Kişisel veri cihazda kalmasın diye bilerek böyle |
 | Arayüz yalnızca Türkçe | Yabancı katılımcılar | Metinler modüllerde, çeviri altyapısı yok |
 | Belge doğrulama yalnızca bu sitede çalışır | Site kapanırsa numara doğrulanamaz | PDF'e elektronik imza eklenebilir |
 

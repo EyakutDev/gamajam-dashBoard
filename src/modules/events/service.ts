@@ -4,7 +4,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { conflict, rule } from "@/lib/errors";
-import { slugify } from "@/lib/utils";
+import { fullName, slugify } from "@/lib/utils";
 import { parseLocalDateTime } from "@/lib/time";
 import { requireAdmin } from "@/modules/auth/session";
 import { requireOrganizer } from "@/modules/authz/policy";
@@ -134,7 +134,7 @@ export async function setEventPhase(eventId: string, phase: EventPhase) {
 }
 
 /** Etkinlik sayfasındaki sıralanabilir bölümler */
-export const HOME_SECTIONS = ["hero", "timeline", "about", "rules", "faq", "sponsors", "games"] as const;
+export const HOME_SECTIONS = ["hero", "timeline", "about", "crew", "rules", "faq", "sponsors", "games"] as const;
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "#RRGGBB biçiminde olmalı");
 /** WCAG karşıtlık oranı (1–21) */
@@ -200,4 +200,16 @@ export async function listEventsForUser(userId: string, admin: boolean) {
     orderBy: [{ year: "desc" }, { createdAt: "desc" }],
     include: { roles: { where: { userId, revokedAt: null }, select: { role: true } } },
   });
+}
+
+/** Etkinlik sayfasındaki "Ekip" bölümü: yalnızca ad ve verdiği eğitimler; iletişim bilgisi içermez. */
+export async function publicCrew(eventId: string) {
+  const rows = await db.eventRoleAssignment.findMany({
+    where: { eventId, revokedAt: null, role: { in: ["ORGANIZER", "INSTRUCTOR", "ASSISTANT"] }, user: { isActive: true } },
+    select: { role: true, user: { select: { id: true, firstName: true, lastName: true, trainingStaff: { where: { training: { eventId, status: { not: "CANCELLED" } } }, orderBy: { training: { startsAt: "asc" } }, select: { role: true, training: { select: { title: true } } } } } } },
+    orderBy: [{ user: { firstName: "asc" } }, { user: { lastName: "asc" } }],
+  });
+  return ([["ORGANIZER", "Organizatörler"], ["INSTRUCTOR", "Eğitmenler"], ["ASSISTANT", "Yardımcı eğitmenler"]] as const)
+    .map(([role, title]) => [title, rows.filter((r) => r.role === role).map((r) => ({ id: r.user.id, name: fullName(r.user), topics: r.user.trainingStaff.filter((t) => t.role === role).map((t) => t.training.title) }))] as const)
+    .filter(([, people]) => people.length);
 }

@@ -63,6 +63,14 @@ Denetim kaydı. `eventId` verilirse o etkinliğin organizatörü, verilmezse yal
 
 Rapor, liste ve denetim indirmelerinin her biri denetim kaydına yazılır.
 
+## Hızlı arama
+
+### `GET /api/ara`
+
+Ctrl+K penceresinin sonuçları. `?q=<metin>` ve isteğe bağlı `&e=<bulunulan etkinlik>`. Yanıt: `{ "items": [{ "group", "label", "hint", "href" }] }`
+
+Yalnızca kişinin zaten açabildiği sayfalar döner: ziyaretçiye yayımlanmış oyun ve etkinlikler, organizatöre kendi etkinliğinin başvuru ve takımları, yöneticiye kullanıcılar.
+
 ## Medya
 
 ### `GET /api/medya/[id]`

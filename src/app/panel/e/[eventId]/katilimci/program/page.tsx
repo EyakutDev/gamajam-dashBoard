@@ -7,6 +7,7 @@ import { calendarUrl } from "@/modules/camp/calendar-link";
 import { mealProgram } from "@/modules/organization/meals";
 import { mealLabel } from "@/modules/organization/defaults";
 import { ATT, TrainingStatusBadge } from "@/components/training-bits";
+import { ProgramViews, TrainingCalendar } from "@/components/training-calendar";
 import { CalendarSubscribe } from "@/components/calendar-subscribe";
 import { Card, CardTitle, EmptyState, PageHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -15,8 +16,9 @@ export const metadata = { title: "Eğitim programı" };
 
 const dayKey = (d: Date) => d.toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul", weekday: "long", day: "numeric", month: "long" });
 
-export default async function ProgramPage({ params }: { params: Promise<{ eventId: string }> }) {
+export default async function ProgramPage({ params, searchParams }: { params: Promise<{ eventId: string }>; searchParams: Promise<{ gorunum?: string }> }) {
   const { eventId } = await params;
+  const grid = (await searchParams).gorunum === "takvim";
   const { user } = await requirePanelRole(eventId, "PARTICIPANT");
   const [list, mine, meals] = await Promise.all([
     listTrainings(eventId),
@@ -32,10 +34,12 @@ export default async function ProgramPage({ params }: { params: Promise<{ eventI
   return (
     <>
       <PageHeader eyebrow="Kamp" title="Eğitim programı" description="Materyaller, soru-cevap ve geri bildirim her eğitimin sayfasında." />
+      <ProgramViews href={`/panel/e/${eventId}/katilimci/program`} grid={grid} />
+      {grid && list.length > 0 && <div className="mb-8"><TrainingCalendar eventId={eventId} trainings={list} /></div>}
       <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
         <div className="flex min-w-0 flex-col gap-6">
           {list.length === 0 && <EmptyState title="Program henüz açıklanmadı">Eğitimler eklendiğinde burada ve takviminde görünecek.</EmptyState>}
-          {[...days].map(([day, ts]) => (
+          {!grid && [...days].map(([day, ts]) => (
             <section key={day}>
               <h2 className="mb-2 font-mono text-sm font-bold uppercase tracking-wider text-muted">{day}</h2>
               <ol className="flex flex-col gap-3">

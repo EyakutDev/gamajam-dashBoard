@@ -11,8 +11,6 @@ import { Card } from "@/components/ui/card";
 import { EventCard } from "@/components/event-card";
 import { Badge } from "@/components/ui/badge";
 
-export const revalidate = 60;
-
 async function getHome() {
   const events = await db.event.findMany({
     where: { status: { in: ["PUBLISHED", "ARCHIVED"] } },

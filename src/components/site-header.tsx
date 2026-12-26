@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/modules/auth/session";
 import { logoutAction } from "@/modules/auth/actions";
 import { ThemeToggle } from "./theme-toggle";
 import { buttonClass } from "./ui/button";
+import { CommandPalette } from "./command-palette";
 import { NotificationBell } from "./notification-bell";
 import { ConsoleToggle } from "./console/console-shell";
 
@@ -28,6 +29,7 @@ export async function SiteHeader() {
           <Link href="/sertifika-dogrula" className="hover:text-accent">Belge doğrula</Link>
         </nav>
         <div className="flex items-center gap-2">
+          <CommandPalette />
           <ConsoleToggle />
           <ThemeToggle />
           {user ? (

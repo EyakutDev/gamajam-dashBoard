@@ -11,7 +11,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 export const metadata = { title: "Görsel tema" };
 
 const SECTIONS: Record<string, string> = {
-  hero: "Kapak ve başlık", timeline: "Takvim ve yolculuk", about: "Kısa bilgiler", rules: "Kurallar", faq: "SSS", sponsors: "Sponsorlar", games: "Oyunlar",
+  hero: "Kapak ve başlık", timeline: "Takvim ve yolculuk", about: "Kısa bilgiler", crew: "Ekip (organizatör ve eğitmenler)", rules: "Kurallar", faq: "SSS", sponsors: "Sponsorlar", games: "Oyunlar",
 };
 const GROUPS = [...new Set(STORY_KEYS.map((k) => STORY_TEXTS[k].group))];
 
@@ -23,7 +23,7 @@ export default async function ThemePage({ params }: { params: Promise<{ eventId:
   const saved = ((t?.homeLayout as { key: string; visible: boolean }[]) ?? []).filter((l) => l.key in SECTIONS);
   const layout = saved.length ? saved : Object.keys(SECTIONS).map((key) => ({ key, visible: true }));
   const story = readStory(t?.story);
-  const missing = Object.keys(SECTIONS).filter((k) => !layout.some((l) => l.key === k)).map((key) => ({ key, visible: false }));
+  const missing = Object.keys(SECTIONS).filter((k) => !layout.some((l) => l.key === k)).map((key) => ({ key, visible: true }));
   const rows = [...layout, ...missing];
 
   return (

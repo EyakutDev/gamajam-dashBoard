@@ -167,3 +167,12 @@ export function buildIcs(cal: { name: string; prodId?: string }, events: { uid: 
 export function calendarSig(userId: string, eventId: string, secret: string) {
   return createHmac("sha256", secret).update(`ics:${userId}:${eventId}`).digest("base64url").slice(0, 32);
 }
+
+/** Takvim görünümü: eğitim olan haftalar, pazartesiden pazara; günler Türkiye saatine göredir. Boş haftalar atlanır. */
+export function calendarWeeks<T extends { startsAt: Date }>(items: T[]) {
+  const key = (d: Date) => d.toLocaleDateString("sv-SE", { timeZone: "Europe/Istanbul" });
+  const byDay = new Map<string, T[]>();
+  for (const t of [...items].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())) byDay.set(key(t.startsAt), [...(byDay.get(key(t.startsAt)) ?? []), t]);
+  const mondays = new Set([...byDay.keys()].map((d) => { const x = new Date(`${d}T00:00:00Z`); return x.getTime() - ((x.getUTCDay() + 6) % 7) * 864e5; }));
+  return [...mondays].map((m) => Array.from({ length: 7 }, (_, i) => { const date = new Date(m + i * 864e5).toISOString().slice(0, 10); return { date, items: byDay.get(date) ?? [] }; }));
+}

@@ -4,6 +4,7 @@ import { requirePanelRole } from "@/modules/panel/context";
 import { listTrainings } from "@/modules/camp/trainings";
 import { createTrainingAction } from "@/modules/camp/actions";
 import { TrainingFields, TrainingStatusBadge } from "@/components/training-bits";
+import { ProgramViews, TrainingCalendar } from "@/components/training-calendar";
 import { ActionForm, SubmitButton } from "@/components/ui/form";
 import { Card, CardTitle, EmptyState, PageHeader } from "@/components/ui/card";
 import { Table, Td, Th } from "@/components/ui/table";
@@ -11,8 +12,9 @@ import { buttonClass } from "@/components/ui/button";
 
 export const metadata = { title: "Eğitimler" };
 
-export default async function TrainingsPage({ params }: { params: Promise<{ eventId: string }> }) {
+export default async function TrainingsPage({ params, searchParams }: { params: Promise<{ eventId: string }>; searchParams: Promise<{ gorunum?: string }> }) {
   const { eventId } = await params;
+  const grid = (await searchParams).gorunum === "takvim";
   await requirePanelRole(eventId, "ORGANIZER");
   const list = await listTrainings(eventId);
   const totalPlanned = list.filter((t) => t.status !== "CANCELLED").reduce((a, t) => a + t.plannedMinutes, 0);
@@ -31,7 +33,8 @@ export default async function TrainingsPage({ params }: { params: Promise<{ even
           <SubmitButton variant="accent" className="self-start">Eğitimi oluştur</SubmitButton>
         </ActionForm>
       </Card>
-      {list.length === 0 ? <EmptyState title="Henüz eğitim yok">İlk eğitimi yukarıdan ekleyin.</EmptyState> : (
+      <ProgramViews href={`/panel/e/${eventId}/egitimler`} grid={grid} />
+      {list.length === 0 ? <EmptyState title="Henüz eğitim yok">İlk eğitimi yukarıdan ekleyin.</EmptyState> : grid ? <TrainingCalendar eventId={eventId} trainings={list} /> : (
         <Table caption="Eğitimler">
           <thead><tr><Th>Eğitim</Th><Th>Zaman</Th><Th>Eğitmen / asistan</Th><Th>Yoklama</Th><Th>Materyal</Th><Th>Durum</Th></tr></thead>
           <tbody>

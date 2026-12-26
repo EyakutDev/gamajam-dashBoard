@@ -15,6 +15,7 @@ Her yıl yeni bir etkinlik açılır; kuralları, görünümü ve hikâyesi pane
 - **Kamp:** eğitim programı, materyal, soru-cevap, değişen QR kodla yoklama, takvim aboneliği, eğitmen hakedişi.
 - **Jam:** dengeli takım kurma, zamanı gelene kadar sunucudan çıkmayan tema, sürümlü oyun teslimi, tarayıcıda yalıtılmış oynatma, jüri ve halk oylaması.
 - **Organizasyon:** hedefli duyuru (site, e-posta, Teams), fotoğraf galerisi ve canlı duvar, doğrulanabilir sertifika, bütçe, sponsor, ekipman, görev dağılımı.
+- **Kullanım:** açık ve koyu tema, klavyeyle kullanım, Ctrl+K hızlı arama, telefona yüklenebilir uygulama.
 - **Yönetim:** altı rapor (PDF, Excel, CSV), yıllar arası karşılaştırma, değiştirilemeyen denetim kaydı, salt okunur arşiv.
 
 | Hikâyeli başvuru | Aday inceleme |

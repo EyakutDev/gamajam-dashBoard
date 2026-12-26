@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/modules/auth/session";
 import { logoutAction } from "@/modules/auth/actions";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { CommandPalette } from "@/components/command-palette";
 import { NotificationBell } from "@/components/notification-bell";
 import { buttonClass } from "@/components/ui/button";
 import { Logo } from "@/components/site-header";
@@ -19,6 +20,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
           <div className="flex items-center gap-2">
             <Link href="/panel" className="hidden text-sm font-semibold sm:inline">Etkinliklerim</Link>
             <Link href="/hesap" className="hidden text-sm font-semibold sm:inline">{user.firstName} {user.lastName}</Link>
+            <CommandPalette />
             <ThemeToggle />
             <NotificationBell userId={user.id} />
             <form action={logoutAction}>
