@@ -46,14 +46,14 @@ export async function buildLists(eventId: string) {
         if (pa !== pb) return pa ? -1 : 1;
         return (a.submittedAt?.getTime() ?? 0) - (b.submittedAt?.getTime() ?? 0);
       });
-      let rank = 0;
-      for (const a of pool) {
-        rank++;
-        // Elle yapılmış (gerekçeli) değişiklikler korunur
-        if (a.manualReason) continue;
-        const list: SelectionList = a.finalScore == null ? "NONE" : rank <= seatsLeft ? "PRINCIPAL" : rank <= seatsLeft + s.reserveCount ? "RESERVE" : "NONE";
-        await tx.application.update({ where: { id: a.id }, data: { selectionList: list, rank } });
-      }
+      // Elle yapılmış (gerekçeli) değişiklikler korunur
+      const rows = pool.flatMap((a, i) => {
+        const list: SelectionList = a.finalScore == null ? "NONE" : i < seatsLeft ? "PRINCIPAL" : i < seatsLeft + s.reserveCount ? "RESERVE" : "NONE";
+        return a.manualReason ? [] : [{ id: a.id, list, rank: i + 1 }];
+      });
+      // Tek cümle: bin başvuruda satır satır güncelleme saniyeler sürer
+      await tx.$executeRaw`UPDATE "Application" a SET "selectionList" = v.list::"SelectionList", "rank" = v.rank, "updatedAt" = now()
+        FROM unnest(${rows.map((r) => r.id)}::text[], ${rows.map((r) => r.list)}::text[], ${rows.map((r) => r.rank)}::int[]) AS v(id, list, rank) WHERE a."id" = v.id`;
       result[category].principal = await tx.application.count({ where: { eventId, category, selectionList: "PRINCIPAL", status: { in: ["SUBMITTED", "WAITLISTED"] } } });
       result[category].reserve = await tx.application.count({ where: { eventId, category, selectionList: "RESERVE", status: { in: ["SUBMITTED", "WAITLISTED"] } } });
     }
@@ -124,7 +124,7 @@ export async function acceptApplication(eventId: string, appId: string, opts: { 
       const msg = await renderMessage(eventId, "EMAIL", "application.accepted", {
         firstName: app.firstName, eventName: event.name, category: CATEGORY_LABEL[app.category].toLocaleLowerCase("tr-TR"), deadline: formatDate(deadline, true),
         link: credential?.kind === "temp" ? `${link}\n\nKullanıcı adı: ${app.email}\nTek kullanımlık geçici şifre: ${credential.value}\n(İlk girişte değiştirmen istenecek.)` : link,
-      });
+      }, tx);
       const mail = await tx.emailMessage.create({
         data: { to: app.email, subject: msg.subject, html: msg.html, text: msg.text, templateKey: "application.accepted", eventId, relatedType: "Application", relatedId: app.id },
       });

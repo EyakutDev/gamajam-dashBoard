@@ -21,6 +21,9 @@ function client() {
     region: env.S3_REGION,
     endpoint: env.S3_ENDPOINT,
     forcePathStyle: true,
+    // Varsayılan ayar imzalı adrese boş gövdenin sağlama toplamını yazar; bunu denetleyen depolar yüklemeyi reddedebilir
+    requestChecksumCalculation: "WHEN_REQUIRED",
+    responseChecksumValidation: "WHEN_REQUIRED",
     credentials: { accessKeyId: env.S3_ACCESS_KEY_ID!, secretAccessKey: env.S3_SECRET_ACCESS_KEY! },
   });
   return s3;
@@ -35,11 +38,18 @@ function localPath(v: FileVisibility, key: string) {
 
 const localSig = (op: string, key: string, exp: number, extra = "") => hmac(`${op}|${key}|${exp}|${extra}`);
 
-/** Tarayıcının doğrudan yükleyeceği imzalı PUT adresi (Vercel'in gövde sınırını aşmak için). */
-export async function presignPut(v: FileVisibility, key: string, contentType: string, size: number) {
+/**
+ * Tarayıcının doğrudan yükleyeceği imzalı PUT adresi (Vercel'in gövde sınırını aşmak için).
+ * Boyut ve tür imzaya girer, başka değerle yüklenemez. "If-None-Match: *" sayesinde adres tek kullanımlıktır:
+ * denetimden geçen dosya, süresi dolmamış aynı adresle sonradan değiştirilemez.
+ */
+export async function presignPut(v: FileVisibility, key: string, contentType: string, size: number): Promise<{ url: string; headers: Record<string, string> }> {
   if (useS3) {
-    const url = await getSignedUrl(client(), new PutObjectCommand({ Bucket: bucket(v), Key: key, ContentType: contentType, ContentLength: size }), { expiresIn: 600 });
-    return { url, headers: { "Content-Type": contentType } };
+    const url = await getSignedUrl(client(), new PutObjectCommand({ Bucket: bucket(v), Key: key, ContentType: contentType, ContentLength: size, IfNoneMatch: "*" }), {
+      expiresIn: 600,
+      signableHeaders: new Set(["host", "content-length", "content-type", "if-none-match"]),
+    });
+    return { url, headers: { "Content-Type": contentType, "If-None-Match": "*" } };
   }
   const exp = Date.now() + 600_000;
   const qs = new URLSearchParams({ v, key, exp: String(exp), size: String(size), sig: localSig("put", key, exp, `${v}|${size}`) });

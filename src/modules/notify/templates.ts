@@ -1,5 +1,5 @@
 import type { MessageChannel } from "@prisma/client";
-import { db } from "@/lib/db";
+import { db, type Tx } from "@/lib/db";
 import { escapeHtml, renderTemplate } from "@/lib/utils";
 
 type Tpl = { subject?: string; body: string; description: string; vars: string[] };
@@ -102,9 +102,9 @@ export const DEFAULT_TEMPLATES: Record<MessageChannel, Record<string, Tpl>> = {
   },
 };
 
-export async function getTemplate(eventId: string | null, channel: MessageChannel, key: string) {
+export async function getTemplate(eventId: string | null, channel: MessageChannel, key: string, tx: Tx = db) {
   const override = eventId
-    ? await db.messageTemplate.findUnique({ where: { eventId_channel_key: { eventId, channel, key } } })
+    ? await tx.messageTemplate.findUnique({ where: { eventId_channel_key: { eventId, channel, key } } })
     : null;
   const def = DEFAULT_TEMPLATES[channel][key];
   if (!override && !def) throw new Error(`Şablon yok: ${channel}/${key}`);
@@ -116,8 +116,9 @@ export async function renderMessage(
   channel: MessageChannel,
   key: string,
   vars: Record<string, string | number | null | undefined>,
+  tx: Tx = db,
 ) {
-  const t = await getTemplate(eventId, channel, key);
+  const t = await getTemplate(eventId, channel, key, tx);
   const subject = renderTemplate(t.subject, vars);
   const text = renderTemplate(t.body, vars);
   return { subject, text, html: emailLayout(subject, text) };

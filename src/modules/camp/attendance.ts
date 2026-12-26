@@ -4,7 +4,7 @@ import QRCode from "qrcode";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { audit } from "@/lib/audit";
-import { isUniqueViolation, notFound, rule } from "@/lib/errors";
+import { forbidden, isUniqueViolation, notFound, rule } from "@/lib/errors";
 import { enforce } from "@/lib/rate-limit";
 import { requestMeta } from "@/lib/request";
 import { requireUser } from "@/modules/auth/session";
@@ -56,7 +56,7 @@ export async function checkIn(token: string) {
   }
   if (!checkInOpen(now, training)) throw rule("Bu eğitim için yoklama şu an açık değil.");
   const roles = await getEventRoles(user.id, training.eventId);
-  if (!roles.includes("PARTICIPANT")) throw rule("Yoklama yalnızca kabul edilmiş katılımcılar içindir.");
+  if (!roles.includes("PARTICIPANT")) throw forbidden("Yoklama yalnızca kabul edilmiş katılımcılar içindir.");
 
   const existing = await db.attendance.findUnique({ where: { trainingId_userId: { trainingId: training.id, userId: user.id } } });
   if (existing) return { already: true, status: existing.status, title: training.title, eventId: training.eventId };

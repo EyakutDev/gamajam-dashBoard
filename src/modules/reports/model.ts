@@ -18,7 +18,8 @@ export const REPORTS = { basvuru: "Başvuru ve kabul", egitim: "Eğitim ve devam
 export type ReportKind = keyof typeof REPORTS;
 export const isReportKind = (k: string | undefined): k is ReportKind => !!k && Object.hasOwn(REPORTS, k);
 
-const nf = (d: number) => new Intl.NumberFormat("tr-TR", { maximumFractionDigits: d });
+const NF = [0, 1, 2].map((d) => new Intl.NumberFormat("tr-TR", { maximumFractionDigits: d }));
+const nf = (d: 0 | 1 | 2) => NF[d];
 export function formatCell(v: Cell, fmt: Fmt): string {
   if (v === null) return "—";
   if (typeof v === "string") return v;

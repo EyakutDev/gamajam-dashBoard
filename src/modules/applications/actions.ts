@@ -114,8 +114,7 @@ export async function buildListsAction(eventId: string): Promise<ActionResult> {
 }
 
 export async function manualMoveAction(eventId: string, appId: string, _: ActionResult, fd: FormData): Promise<ActionResult> {
-  const list = z.enum(["PRINCIPAL", "RESERVE", "NONE"]).parse(fd.get("list"));
-  const r = await runAction(() => sel.manualMove(eventId, appId, list, String(fd.get("reason") ?? "")), "Liste güncellendi.");
+  const r = await runAction(() => sel.manualMove(eventId, appId, parse(z.enum(["PRINCIPAL", "RESERVE", "NONE"]), fd.get("list")), String(fd.get("reason") ?? "")), "Liste güncellendi.");
   done(eventId);
   return r;
 }

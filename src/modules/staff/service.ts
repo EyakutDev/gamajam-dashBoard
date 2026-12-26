@@ -4,7 +4,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { audit } from "@/lib/audit";
-import { rule } from "@/lib/errors";
+import { notFound, rule } from "@/lib/errors";
 import { formatDate, formatMoney, fullName } from "@/lib/utils";
 import { requireOrganizer } from "@/modules/authz/policy";
 import { issueToken } from "@/modules/auth/tokens";
@@ -80,23 +80,27 @@ export async function revokeRole(eventId: string, assignmentId: string, reason: 
 /**
  * Eğitmen / yardımcı eğitmen için Teams davet mesajını şablondan üretir (atanan eğitimler ve ücret dahil)
  * ve Teams sohbet derin bağlantısı döndürür.
+ *
+ * Mesaj organizatörün ekranına düştüğü için içindeki etkinleştirme bağlantısı hesabı ele geçirmeye yeter. Bu yüzden
+ * kişi BU etkinlikte görevli olmalı, bağlantı da yalnızca bu davetle açılmış hesaba verilmelidir; şifresi, başka
+ * etkinlikte rolü ya da başvurusu olan kişi bağlantısını yalnızca kendi e-postasından alır.
  */
 export async function buildInstructorTeamsMessage(eventId: string, userId: string) {
   const actor = await requireOrganizer(eventId);
+  const roles = await db.eventRoleAssignment.findMany({ where: { eventId, userId, revokedAt: null, role: { in: ["INSTRUCTOR", "ASSISTANT"] } } });
+  if (!roles.length) throw notFound("Bu etkinlikte böyle bir eğitmen yok.");
   const [event, user, staff, rate] = await Promise.all([
     db.event.findUniqueOrThrow({ where: { id: eventId } }),
-    db.user.findUniqueOrThrow({ where: { id: userId } }),
+    db.user.findUniqueOrThrow({ where: { id: userId }, include: { _count: { select: { applications: true, roles: { where: { NOT: { eventId } } } } } } }),
     db.trainingStaff.findMany({ where: { userId, training: { eventId } }, include: { training: true }, orderBy: { training: { startsAt: "asc" } } }),
     db.rateCard.findFirst({ where: { eventId, isActive: true, OR: [{ userId }, { userId: null, trainingId: null }] }, orderBy: [{ userId: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }] }),
   ]);
-  const roles = await db.eventRoleAssignment.findMany({ where: { eventId, userId, revokedAt: null, role: { in: ["INSTRUCTOR", "ASSISTANT"] } } });
   const roleLabel = roles.map((r) => ROLE_LABEL[r.role]).join(" / ") || "eğitmen";
   const trainings = staff.length
     ? staff.map((s) => `• ${s.training.title} – ${formatDate(s.training.startsAt, true)} (${s.training.location ?? "konum belirlenecek"})`).join("\n")
     : "• Program kesinleşince paylaşılacak";
-  const pendingToken = await db.authToken.findFirst({ where: { userId, purpose: "ACCOUNT_ACTIVATION", usedAt: null, expiresAt: { gt: new Date() } } });
   let link = `${env.APP_URL}/panel/e/${eventId}/egitmen`;
-  if (pendingToken || !user.passwordHash) {
+  if (!user.passwordHash && user.systemRole !== "ADMIN" && !user._count.applications && !user._count.roles) {
     const token = await issueToken("ACCOUNT_ACTIVATION", 7 * 24 * 60, { userId });
     link = `${env.APP_URL}/hesap/aktivasyon?token=${token}`;
   }

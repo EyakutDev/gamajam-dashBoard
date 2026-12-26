@@ -15,5 +15,5 @@ STORE="${LOCAL_STORAGE_DIR:-.storage}"
 if [ -z "${S3_ENDPOINT:-}" ] && [ -d "$STORE" ]; then tar -czf "$DIR/dosyalar.tar.gz" -C "$STORE" .; fi
 (cd "$DIR" && sha256sum -- * > SHA256SUMS)
 echo "Yedek hazır: $DIR"
-[ -n "${S3_ENDPOINT:-}" ] && echo "Dosyalar S3 deposunda; kova yedeği README'deki komutla ayrıca alınır."
+[ -n "${S3_ENDPOINT:-}" ] && echo "Dosyalar S3 deposunda; kova yedeği ayrıca alınır: docs/yedekleme.md."
 exit 0

@@ -17,20 +17,20 @@ export function slugify(s: string) {
     .slice(0, 60);
 }
 
-export const formatTime = (d: Date | string) =>
-  new Intl.DateTimeFormat("tr-TR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Istanbul" }).format(new Date(d));
+// Biçimleyici kurmak biçimlemekten çok daha pahalıdır; uzun tablolarda fark ettiği için bir kez kurulur
+const TZ = "Europe/Istanbul";
+const timeFmt = new Intl.DateTimeFormat("tr-TR", { hour: "2-digit", minute: "2-digit", timeZone: TZ });
+const dateFmt = new Intl.DateTimeFormat("tr-TR", { dateStyle: "medium", timeZone: TZ });
+const dateTimeFmt = new Intl.DateTimeFormat("tr-TR", { dateStyle: "medium", timeStyle: "short", timeZone: TZ });
+const moneyFmt = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" });
+
+export const formatTime = (d: Date | string) => timeFmt.format(new Date(d));
 
 export const formatDate = (d: Date | string | null | undefined, withTime = false) =>
-  d
-    ? new Intl.DateTimeFormat("tr-TR", {
-        dateStyle: "medium",
-        ...(withTime ? { timeStyle: "short" } : {}),
-        timeZone: "Europe/Istanbul",
-      }).format(new Date(d))
-    : "—";
+  d ? (withTime ? dateTimeFmt : dateFmt).format(new Date(d)) : "—";
 
 export const formatMoney = (v: number | string | { toString(): string }) =>
-  new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" }).format(Number(v.toString()));
+  moneyFmt.format(Number(v.toString()));
 
 /** Basit {{değişken}} şablon doldurma – HTML kaçışı çağıran tarafın sorumluluğunda. */
 export function renderTemplate(tpl: string, vars: Record<string, string | number | null | undefined>) {

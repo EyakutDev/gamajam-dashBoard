@@ -147,6 +147,8 @@ export async function submitApplication(slug: string, raw: Record<string, unknow
     );
   }
 
+  // İşlem (transaction) başlamadan okunur: içeride ikinci bir bağlantı istemek, yoğun anda bütün havuzu kilitler
+  const previouslyRejected = await wasPreviouslyRejected(ctx.event.id, data.studentNo, data.email);
   let app: Application;
   try {
     app = await db.$transaction(async (tx) => {
@@ -170,7 +172,7 @@ export async function submitApplication(slug: string, raw: Record<string, unknow
           technologies: data.technologies,
           motivation: data.motivation,
           extra: data.extra as Prisma.InputJsonValue,
-          previouslyRejected: await wasPreviouslyRejected(ctx.event.id, data.studentNo, data.email),
+          previouslyRejected,
         },
       });
       await tx.fileObject.update({ where: { id: transcript.id }, data: { eventId: ctx.event.id } });

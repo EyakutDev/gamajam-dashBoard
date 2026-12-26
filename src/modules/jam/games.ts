@@ -144,17 +144,12 @@ export async function submitVersion(teamId: string, input: z.infer<typeof submis
   const maxMb = readSettings(ev.settings).jam.maxBuildSizeMb;
   if (file && file.size > maxMb * 1024 * 1024) throw rule(`Oyun dosyası en fazla ${maxMb} MB olabilir.`);
 
-  // Sürüm numarası: eşzamanlı iki yüklemede benzersizlik kısıtı çakışırsa yeniden dene
-  let sub = null;
-  for (let attempt = 0; attempt < 3 && !sub; attempt++) {
-    const max = await db.gameSubmission.aggregate({ where: { gameId: game.id }, _max: { version: true } });
-    try {
-      sub = await db.gameSubmission.create({ data: { gameId: game.id, version: (max._max.version ?? 0) + 1, notes: d.notes ?? null, buildFileId: file?.id ?? null, submittedById: user.id } });
-    } catch (e) {
-      if (!isUniqueViolation(e)) throw e;
-    }
-  }
-  if (!sub) throw rule("Aynı anda başka bir yükleme yapıldı; tekrar deneyin.");
+  // Sürüm numarası oyun satırı kilitliyken verilir: takım aynı anda yüklese de numaralar çakışmaz, yükleme kaybolmaz
+  const sub = await db.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT 1 FROM "Game" WHERE "id" = ${game.id} FOR UPDATE`;
+    const max = await tx.gameSubmission.aggregate({ where: { gameId: game.id }, _max: { version: true } });
+    return tx.gameSubmission.create({ data: { gameId: game.id, version: (max._max.version ?? 0) + 1, notes: d.notes ?? null, buildFileId: file?.id ?? null, submittedById: user.id } });
+  });
   if (d.html5 && file) {
     try {
       const prefix = await extractHtml5(sub.id, file.visibility, file.key);

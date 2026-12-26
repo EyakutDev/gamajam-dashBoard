@@ -21,9 +21,13 @@ export const getEventRoles = cache(async (userId: string, eventId: string): Prom
 
 export const isAdmin = (u: Pick<SessionUser, "systemRole"> | null) => u?.systemRole === "ADMIN";
 
+/**
+ * Yönetici her etkinlikte organizatör sayılır, ama jüri, eğitmen ya da katılımcı yerine geçmez:
+ * o rollerin işlemleri kişiye bağlıdır (ör. atanmamış birinin puanı yarışma sonucunu değiştirmemeli).
+ */
 export async function hasEventRole(user: SessionUser | null, eventId: string, roles: EventRole[]) {
   if (!user) return false;
-  if (isAdmin(user)) return true;
+  if (isAdmin(user) && roles.includes("ORGANIZER")) return true;
   const mine = await getEventRoles(user.id, eventId);
   return mine.some((r) => roles.includes(r));
 }

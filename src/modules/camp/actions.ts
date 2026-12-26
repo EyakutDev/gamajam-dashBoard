@@ -31,8 +31,7 @@ export async function cancelTrainingAction(eventId: string, trainingId: string, 
 }
 
 export async function assignStaffAction(eventId: string, trainingId: string, _: ActionResult, fd: FormData): Promise<ActionResult> {
-  const role = z.enum(["INSTRUCTOR", "ASSISTANT"]).parse(fd.get("role"));
-  const r = await runAction(() => tr.assignTrainingStaff(trainingId, str(fd, "userId"), role), "Atama yapıldı.");
+  const r = await runAction(() => tr.assignTrainingStaff(trainingId, str(fd, "userId"), parse(z.enum(["INSTRUCTOR", "ASSISTANT"]), fd.get("role"))), "Atama yapıldı.");
   revalidatePath(T(eventId, trainingId));
   return r;
 }
@@ -87,8 +86,7 @@ export async function checkInAction(_: ActionResult, fd: FormData): Promise<Acti
 }
 
 export async function setAttendanceAction(eventId: string, trainingId: string, _: ActionResult, fd: FormData): Promise<ActionResult> {
-  const status = z.enum(["PRESENT", "LATE", "EXCUSED", "ABSENT"]).parse(fd.get("status"));
-  const r = await runAction(() => att.setAttendance(trainingId, str(fd, "userId"), status, str(fd, "reason")), "Yoklama güncellendi.");
+  const r = await runAction(() => att.setAttendance(trainingId, str(fd, "userId"), parse(z.enum(["PRESENT", "LATE", "EXCUSED", "ABSENT"]), fd.get("status")), str(fd, "reason")), "Yoklama güncellendi.");
   revalidatePath(`${T(eventId, trainingId)}/yoklama`);
   revalidatePath(`${P(eventId)}/yoklama`);
   return r;

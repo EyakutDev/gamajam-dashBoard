@@ -10,5 +10,5 @@ import { PrismaClient } from "@prisma/client";
   await db.$executeRawUnsafe("CREATE SCHEMA public");
   await db.$disconnect();
   rmSync(".storage-e2e", { recursive: true, force: true });
-  for (const c of ["npx prisma migrate deploy", "npm run db:seed"]) execSync(c, { stdio: "inherit" });
+  for (const c of ["npx prisma migrate deploy", "npm run depo:kur", "npm run db:seed"]) execSync(c, { stdio: "inherit" });
 })().catch((e) => { console.error(e); process.exit(1); });

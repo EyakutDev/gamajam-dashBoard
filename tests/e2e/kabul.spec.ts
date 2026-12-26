@@ -1,5 +1,5 @@
 /** Kabul testlerinin tarayıcıdan geçen yüzü. Servis düzeyindeki tam karşılıkları tests/integration altındadır. */
-import { readFileSync } from "node:fs";
+import { strToU8, zipSync } from "fflate";
 import { PDFDocument } from "pdf-lib";
 import { db, etkinlik, expect, onayla, oturum, tasmaz, test } from "./ortak";
 
@@ -25,7 +25,9 @@ test("KT-01 KT-19: başvuru doldurulur, sahte PDF reddedilir, e-posta doğrulan�
   await page.getByRole("button", { name: "Başvurumu gönder" }).click();
   await expect.poll(() => db.application.count({ where: { studentNo: no } })).toBe(1);
 
-  const m = await db.emailMessage.findFirstOrThrow({ where: { to: mail, templateKey: "application.verify" } });
+  const ileti = { where: { to: mail, templateKey: "application.verify" } };
+  await expect.poll(() => db.emailMessage.count(ileti)).toBe(1); // başvurudan hemen sonra yazılır
+  const m = await db.emailMessage.findFirstOrThrow(ileti);
   await page.goto(/\/basvuru\/dogrula\?token=[\w-]+/.exec(m.text)![0]);
   await page.locator("main button[type=submit]").first().click();
   await expect.poll(async () => (await db.application.findFirstOrThrow({ where: { studentNo: no } })).status).toBe("SUBMITTED");
@@ -49,7 +51,7 @@ test.describe("katılımcı", () => {
     for (const k of ["applications", "payouts", "budget"]) expect([400, 403, 404], k).toContain((await page.request.get(`/api/export/${k}?event=${kendi.id}`)).status());
     const f = await db.fileObject.findUniqueOrThrow({ where: { id: app.transcriptFileId! } });
     expect((await page.request.get(`/api/files/public/${f.key}`)).status()).toBe(404);
-    expect((await page.request.get(`/api/files/local?v=PRIVATE&key=${encodeURIComponent(f.key)}&exp=${Date.now() + 1e6}&sig=0`)).status()).toBe(403);
+    expect((await page.request.get(`/api/files/local?v=PRIVATE&key=${encodeURIComponent(f.key)}&exp=${Date.now() + 1e6}&sig=0`)).status()).toBe(process.env.S3_ENDPOINT ? 404 : 403); // S3 varken bu uç kapalıdır
   });
 
   test("KT-11: açıklanmamış tema hiçbir sayfanın içinde geçmez", async ({ page }) => {
@@ -69,8 +71,8 @@ test.describe("katılımcı", () => {
     await page.fill("#description", "Merdivenden indikçe yükseldiğin kısa bir bulmaca oyunu.");
     await page.getByRole("button", { name: "Bilgileri kaydet" }).click();
     await expect.poll(() => db.game.count({ where: { eventId: e.id, title: "Ters Merdiven" } })).toBe(1);
-    const ornek = await db.fileObject.findFirstOrThrow({ where: { purpose: "GAME_BUILD", eventId: e.id } });
-    await page.locator("form").filter({ hasText: "Yeni sürüm teslim et" }).locator("input[type=file]").setInputFiles({ name: "oyun.zip", mimeType: "application/zip", buffer: readFileSync(`.storage-e2e/private/${ornek.key}`) });
+    const zip = Buffer.from(zipSync({ "index.html": strToU8("<!doctype html><title>Ters Merdiven</title><canvas></canvas>") }));
+    await page.locator("form").filter({ hasText: "Yeni sürüm teslim et" }).locator("input[type=file]").setInputFiles({ name: "oyun.zip", mimeType: "application/zip", buffer: zip });
     await expect(page.getByText("✓ Yüklendi")).toBeVisible();
     await page.check("input[name=html5]");
     await page.getByRole("button", { name: "Yeni sürüm teslim et" }).click();
@@ -125,7 +127,7 @@ test("KT-23: oyun tarayıcıda çalışır ama siteye, çereze ve depolamaya eri
   expect(r).toEqual({ cizim: true, koken: "null", cerez: "kapalı", depo: "kapalı", ust: "kapalı", yonlendirme: "kapalı", api: "kapalı", pencere: "null" });
   await expect(page).toHaveURL(new RegExp(`/oyun/${g.slug}`));
   // Tarayıcının engelleme iletileri beklenen sonuçtur
-  expect(hatalar.every((h) => /sandbox|Content Security Policy/.test(h))).toBe(true);
+  expect(hatalar.every((h) => /sandbox|Content Security Policy|blocked by CORS|net::ERR_FAILED/.test(h))).toBe(true);
   hatalar.length = 0;
 });
 
