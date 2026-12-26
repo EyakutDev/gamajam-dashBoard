@@ -92,7 +92,7 @@ describe.skipIf(!enabled)("jam akışı (entegrasyon)", () => {
     await db.$disconnect();
   });
 
-  it("10: yetersiz tasarımcıda takım üretilmez; eksik giderilince dengeli takımlar kurulur", async () => {
+  it("KT-10: yetersiz tasarımcıda takım üretilmez; eksik giderilince dengeli takımlar kurulur", async () => {
     await as("org");
     await expect(teams.previewTeams(ids.event)).rejects.toThrow(/tasarımcı.*1 eksik/);
     expect(await db.teamGeneration.count({ where: { eventId: ids.event } })).toBe(0);
@@ -111,7 +111,7 @@ describe.skipIf(!enabled)("jam akışı (entegrasyon)", () => {
     ids.teamB = made.find((t) => t.id !== ids.teamA)!.id;
   });
 
-  it("11: tema açıklama anından önce katılımcıya hiçbir biçimde gitmez", async () => {
+  it("KT-11: tema açıklama anından önce katılımcıya hiçbir biçimde gitmez", async () => {
     await as("org");
     await control.saveTheme(ids.event, { title: "GİZLİ-TEMA-ÇİÇEK", description: "açıklama", revealAt: new Date(Date.now() + 3600e3) });
     await as("p1");
@@ -129,7 +129,7 @@ describe.skipIf(!enabled)("jam akışı (entegrasyon)", () => {
     expect(await control.readTheme(ids.event)).toMatchObject({ state: "REVEALED", title: "GİZLİ-TEMA-ÇİÇEK" });
   });
 
-  it("13: teslim yalnızca jam penceresinde; süre bitince üye yazamaz, organizatör yazabilir", async () => {
+  it("KT-13: teslim yalnızca jam penceresinde; süre bitince üye yazamaz, organizatör yazabilir", async () => {
     await as("org");
     await control.setJamWindow(ids.event, { jamStart: new Date(Date.now() - 3600e3), jamEnd: new Date(Date.now() + 3600e3) });
     for (const [key, team, title] of [["p1", ids.teamA, "Gölge Postacısı"], [null, ids.teamB, "Zaman Bahçesi"]] as const) {
@@ -158,7 +158,7 @@ describe.skipIf(!enabled)("jam akışı (entegrasyon)", () => {
     expect(await db.auditLog.count({ where: { eventId: ids.event, action: "game.save", actorId: ids.org } })).toBe(1);
   });
 
-  it("15: jüri kriter ağırlıkları toplamı 1 değilse reddedilir", async () => {
+  it("KT-15: jüri kriter ağırlıkları toplamı 1 değilse reddedilir", async () => {
     await as("org");
     await expect(review.saveCriteria(ids.event, "JURY", [
       { name: "Eğlence", weight: 0.5, minScore: 1, maxScore: 10, order: 0 },
@@ -171,7 +171,7 @@ describe.skipIf(!enabled)("jam akışı (entegrasyon)", () => {
     expect(await db.criterion.count({ where: { eventId: ids.event, scope: "JURY", isActive: true } })).toBe(2);
   });
 
-  it("14: jüri yalnızca kendi değerlendirmesini yazar; onaylı değerlendirme kilitlidir", async () => {
+  it("KT-14: jüri yalnızca kendi değerlendirmesini yazar; onaylı değerlendirme kilitlidir", async () => {
     const crit = await db.criterion.findMany({ where: { eventId: ids.event, scope: "JURY", isActive: true }, orderBy: { order: "asc" } });
     const gameA = await db.game.findUniqueOrThrow({ where: { teamId: ids.teamA } });
     const gameB = await db.game.findUniqueOrThrow({ where: { teamId: ids.teamB } });
@@ -205,7 +205,7 @@ describe.skipIf(!enabled)("jam akışı (entegrasyon)", () => {
     await jury.saveEvaluation(ids.event, gameB.id, { scores: { [crit[0].id]: 5, [crit[1].id]: 5 }, feedback: fb, submit: true });
   });
 
-  it("24: aynı kullanıcının eşzamanlı oyları tek oy olarak kalır; kural dışı oylar reddedilir", async () => {
+  it("KT-24: aynı kullanıcının eşzamanlı oyları tek oy olarak kalır; kural dışı oylar reddedilir", async () => {
     await as("org");
     await games.setPublished(ids.event, ids.gameA, true);
     await games.setPublished(ids.event, ids.gameB, true);
@@ -245,7 +245,7 @@ describe.skipIf(!enabled)("jam akışı (entegrasyon)", () => {
     expect((await games.publicGame(slug)).game.awards.length).toBeGreaterThan(0);
   });
 
-  it("12: takımdan ayrılan üye çalışma alanına erişemez, görevleri boşa düşer", async () => {
+  it("KT-12: takımdan ayrılan üye çalışma alanına erişemez, görevleri boşa düşer", async () => {
     await as("p1");
     const task = await ws.createTask(ids.teamA, { title: "Menü", assigneeId: ids.p1 });
     await as("org");

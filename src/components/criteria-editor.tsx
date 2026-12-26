@@ -19,7 +19,7 @@ export function CriteriaEditor({ action, initial, locked }: { action: (p: Action
   return (
     <ActionForm action={action} className="flex flex-col gap-3">
       {locked && <p className="rounded-lg border-2 border-kraft bg-kraft/10 p-2 text-sm">{locked}</p>}
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full min-w-[640px] text-sm">
           <thead><tr className="text-left font-mono text-xs uppercase text-muted"><th className="p-1">Kriter</th><th className="p-1">Açıklama</th><th className="w-24 p-1">Ağırlık</th><th className="w-20 p-1">Min</th><th className="w-20 p-1">Maks</th><th className="w-10" /></tr></thead>
           <tbody>

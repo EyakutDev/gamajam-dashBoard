@@ -21,7 +21,7 @@ export async function SiteHeader() {
     <header className="border-b-2 border-ink bg-paper">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3">
         <Logo />
-        <nav aria-label="Ana menü" className="order-3 -mx-5 flex w-[calc(100%+2.5rem)] gap-x-5 overflow-x-auto whitespace-nowrap px-5 text-[15px] font-medium sm:order-none sm:mx-0 sm:w-auto sm:px-0">
+        <nav aria-label="Ana menü" className="order-3 -mx-5 flex w-[calc(100%+2.5rem)] gap-x-5 relative overflow-x-auto whitespace-nowrap px-5 text-[15px] font-medium sm:order-none sm:mx-0 sm:w-auto sm:px-0">
           <Link href="/etkinlikler" className="hover:text-accent">Etkinlikler</Link>
           <Link href="/oyunlar" className="hover:text-accent">Oyunlar</Link>
           <Link href="/arsiv" className="hover:text-accent">Arşiv</Link>

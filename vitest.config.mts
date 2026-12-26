@@ -14,5 +14,6 @@ export default defineConfig({
     include: ["tests/**/*.test.ts"],
     exclude: ["tests/e2e/**", "node_modules/**"],
     testTimeout: 20000,
+    env: { LOCAL_STORAGE_DIR: ".storage-test" },
   },
 });

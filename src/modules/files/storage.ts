@@ -13,7 +13,7 @@ import { hmac, safeEqual } from "@/lib/crypto";
  * genel (PUBLIC) dosyalar ana siteden FARKLI bir origin'den sunulur.
  */
 const useS3 = Boolean(env.S3_ENDPOINT && env.S3_ACCESS_KEY_ID && env.S3_SECRET_ACCESS_KEY);
-const LOCAL_ROOT = path.join(process.cwd(), ".storage");
+const LOCAL_ROOT = path.resolve(/*turbopackIgnore: true*/ process.cwd(), env.LOCAL_STORAGE_DIR);
 
 let s3: S3Client | null = null;
 function client() {

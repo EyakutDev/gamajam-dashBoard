@@ -1,10 +1,10 @@
 import type { NextConfig } from "next";
 
-const gamesOrigin = new URL(process.env.GAMES_ORIGIN ?? "http://localhost:9000").origin;
-const filesUrl = process.env.PUBLIC_FILES_URL ?? "http://localhost:9000";
+const gamesOrigin = new URL(process.env.GAMES_ORIGIN || "http://localhost:9000").origin;
+const filesUrl = process.env.PUBLIC_FILES_URL || "http://localhost:9000";
 const filesOrigin = new URL(filesUrl).origin;
 // Özel dosyalar (etkinlik fotoğrafları) kısa süreli imzalı adresle doğrudan depodan gelir
-const s3Origin = new URL(process.env.S3_ENDPOINT ?? filesUrl).origin;
+const s3Origin = new URL(process.env.S3_ENDPOINT || filesUrl).origin;
 const isDev = process.env.NODE_ENV !== "production";
 
 /**
