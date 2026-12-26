@@ -10,12 +10,14 @@
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:kabul": "vitest run --reporter=verbose kabul jam-flow camp-flow certificate-flow",
     "test:watch": "vitest",
     "test:e2e": "playwright test --trace off",
     "db:migrate": "prisma migrate dev",
-    "db:seed": "tsx prisma/seed.ts",
+    "db:seed": "tsx --conditions=react-server --env-file-if-exists=.env prisma/seed.ts",
     "db:reset": "prisma migrate reset --force",
     "db:backup": "bash scripts/backup.sh",
+    "db:restore": "bash scripts/restore.sh",
     "postinstall": "prisma generate"
   },
   "dependencies": {
@@ -36,7 +38,7 @@
     "fflate": "^0.8.4",
     "file-type": "^22.3.0",
     "lucide-react": "^1.89.0",
-    "next": "15.5.29",
+    "next": "15.5.31",
     "next-themes": "^0.4.6",
     "nodemailer": "^10.6.4",
     "pdf-lib": "^1.17.1",
@@ -61,7 +63,7 @@
     "@types/react-dom": "^19",
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^9",
-    "eslint-config-next": "15.5.29",
+    "eslint-config-next": "15.5.31",
     "prisma": "^6.19.3",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
@@ -69,7 +71,7 @@
     "vitest": "^5.1.2"
   },
   "prisma": {
-    "seed": "tsx prisma/seed.ts"
+    "seed": "npm run db:seed"
   },
   "engines": {
     "node": ">=20"
