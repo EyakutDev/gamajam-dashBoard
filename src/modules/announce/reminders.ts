@@ -126,14 +126,18 @@ export async function runReminders(now = Date.now()) {
     where: { status: "PUBLISHED", archivedAt: null },
     select: { id: true, name: true, settings: true, applicationEnd: true, jamEnd: true },
   });
-  const out = { application: 0, training: 0, submission: 0, jury: 0, task: 0 };
+  const out = { application: 0, training: 0, submission: 0, jury: 0, task: 0, failed: 0 };
   for (const ev of events) {
     const s = readSettings(ev.settings);
-    out.application += await applicationReminders(ev, s, now);
-    out.training += await trainingReminders(ev.id, s, now);
-    out.submission += await submissionReminders(ev, s, now);
-    out.jury += await juryReminders(ev, s, now);
-    out.task += await taskReminders(ev.id, s, now);
+    // Bir etkinlikteki hata diğerlerinin hatırlatmasını durdurmaz; gönderilemeyen sonraki turda yeniden denenir
+    const run = async (k: "application" | "training" | "submission" | "jury" | "task", job: () => Promise<number>) => {
+      try { out[k] += await job(); } catch (e) { out.failed++; console.error(`[hatırlatma] ${k} · ${ev.id}`, e); }
+    };
+    await run("application", () => applicationReminders(ev, s, now));
+    await run("training", () => trainingReminders(ev.id, s, now));
+    await run("submission", () => submissionReminders(ev, s, now));
+    await run("jury", () => juryReminders(ev, s, now));
+    await run("task", () => taskReminders(ev.id, s, now));
   }
   return out;
 }
