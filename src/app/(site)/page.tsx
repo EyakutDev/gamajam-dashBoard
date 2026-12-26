@@ -71,7 +71,7 @@ export default async function HomePage() {
         <section aria-label="Tarihler" className="story-dates border-b-2">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-12 gap-y-5 px-5 py-6">
             {milestone && <div><p className="mb-2 font-semibold">{milestone[1]}</p><Countdown target={milestone[0]!.toISOString()} serverNow={now} /></div>}
-            <dl className="grid flex-1 gap-x-10 gap-y-3 sm:grid-cols-3">
+            <dl className="grid flex-1 basis-72 gap-x-10 gap-y-3 sm:grid-cols-3">
               {([["Başvuru", `${formatDate(featured.applicationStart)} – ${formatDate(featured.applicationEnd)}`], ["Game Jam", formatDate(featured.jamStart, true)], ["Kontenjan", `${featured.quotaProgrammer} programcı, ${featured.quotaDesigner} tasarımcı`]] as const).map(([k, v]) => (
                 <div key={k}><dt className="text-sm">{k}</dt><dd className="font-bold">{v}</dd></div>
               ))}

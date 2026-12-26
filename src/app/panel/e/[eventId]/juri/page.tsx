@@ -36,7 +36,7 @@ export default async function JuryAdminPage({ params }: { params: Promise<{ even
         actions={<Link href={`${B}/personel`} className="underline">Jüri üyesi ata →</Link>}
       />
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <Card>
           <CardTitle>Jüri kriterleri</CardTitle>
           {!p.weightOk && p.criteria.length > 0 && <p className="mt-2 text-sm font-semibold text-accent">Ağırlık toplamı 1 değil; değerlendirme yapılamaz.</p>}
