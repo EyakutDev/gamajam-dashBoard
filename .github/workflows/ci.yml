@@ -32,3 +32,34 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm audit --omit=dev --audit-level=high
+
+  # Tarayıcı testleri: örnek veriyle kurulu gerçek derleme üzerinde
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: gamejam
+          POSTGRES_PASSWORD: gamejam
+          POSTGRES_DB: gamejam_e2e
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://gamejam:gamejam@localhost:5432/gamejam_e2e
+      DIRECT_URL: postgresql://gamejam:gamejam@localhost:5432/gamejam_e2e
+      APP_SECRET: ci-secret-ci-secret-ci-secret-ci-secret-1234
+      CRON_SECRET: ci-cron-secret-123456
+      APP_URL: http://localhost:3000
+      GAMES_ORIGIN: http://127.0.0.1:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: e2e-goruntuler, path: test-results/**/*.png, if-no-files-found: ignore }
