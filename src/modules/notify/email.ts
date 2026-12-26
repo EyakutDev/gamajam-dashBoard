@@ -48,6 +48,9 @@ function smtp() {
 /** RFC 2606/6761: gerçek kutusu olamayan alan adları (örnek etkinliklerin hesapları). Sunucuya gönderilmez. */
 export const isReservedAddress = (to: string) => /@(?:[^@]+\.)?(?:example\.(?:com|net|org)|example|test|invalid|local|localhost)$/i.test(to.trim());
 
+/** Posta dışarı çıkmıyorsa (yerel Mailpit ya da geliştirme terminali) örnek adreslere giden iletiler de gösterilir. */
+const localOnly = () => !env.RESEND_API_KEY && (env.SMTP_HOST ? ["localhost", "127.0.0.1"].includes(env.SMTP_HOST) : env.NODE_ENV === "development");
+
 async function deliver(m: { to: string; subject: string; html: string; text: string }) {
   if (env.RESEND_API_KEY) {
     const res = await fetch("https://api.resend.com/emails", {
@@ -76,7 +79,7 @@ export async function sendEmail(id: string) {
   if (claimed.count === 0) return false;
   const m = await db.emailMessage.findUniqueOrThrow({ where: { id } });
   try {
-    const demo = isReservedAddress(m.to);
+    const demo = isReservedAddress(m.to) && !localOnly();
     if (!demo) await deliver(m);
     await db.emailMessage.update({ where: { id }, data: { status: "SENT", sentAt: new Date(), lastError: demo ? "Örnek adres: posta sunucusuna gönderilmedi" : null } });
     return true;
