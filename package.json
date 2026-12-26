@@ -21,7 +21,8 @@
     "postinstall": "prisma generate",
     "docs:uret": "vitest run yetki-matrisi veri-modeli --update",
     "test:performans": "tsx tests/performans/yuk.ts",
-    "test:rapor": "tsx scripts/test-raporu.ts"
+    "test:rapor": "tsx scripts/test-raporu.ts",
+    "depo:kur": "tsx --conditions=react-server --env-file-if-exists=.env scripts/depo-kur.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1186.0",

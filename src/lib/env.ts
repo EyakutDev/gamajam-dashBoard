@@ -41,8 +41,9 @@ function load() {
     console.error("Geçersiz ortam değişkenleri", parsed.error.flatten().fieldErrors);
     throw new Error("Geçersiz ortam değişkenleri");
   }
-  if (parsed.data.NODE_ENV === "production" && parsed.data.APP_SECRET.startsWith("dev-only")) {
-    throw new Error("Üretimde APP_SECRET ayarlanmalıdır");
+  // Kod herkese açık: varsayılan anahtarlar üretimde herkesin bildiği anahtar olur
+  if (parsed.data.NODE_ENV === "production" && (parsed.data.APP_SECRET.startsWith("dev-only") || parsed.data.CRON_SECRET.startsWith("dev-"))) {
+    throw new Error("Üretimde APP_SECRET ve CRON_SECRET ayarlanmalıdır");
   }
   return parsed.data;
 }

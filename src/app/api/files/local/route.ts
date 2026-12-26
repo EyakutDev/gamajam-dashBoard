@@ -14,7 +14,13 @@ export async function PUT(req: NextRequest) {
   if (body.byteLength !== ok.size) return NextResponse.json({ error: "Boyut uyuşmuyor" }, { status: 400 });
   const p = localDriver.path(ok.v, ok.key);
   await mkdir(path.dirname(p), { recursive: true });
-  await writeFile(p, body);
+  // Adres tek kullanımlıktır: denetimden geçen dosya aynı adresle sonradan değiştirilemez (S3'te If-None-Match)
+  try {
+    await writeFile(p, body, { flag: "wx" });
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === "EEXIST") return NextResponse.json({ error: "Bu adres daha önce kullanıldı" }, { status: 412 });
+    throw e;
+  }
   return new NextResponse(null, { status: 200 });
 }
 

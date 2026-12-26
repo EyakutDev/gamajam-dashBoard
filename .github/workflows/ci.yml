@@ -16,12 +16,17 @@ jobs:
           POSTGRES_DB: gamejam_test
         ports: ["5432:5432"]
         options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+      s3:
+        image: rustfs/rustfs:1.0.0
+        env: { RUSTFS_ACCESS_KEY: gamejam, RUSTFS_SECRET_KEY: gamejam-yerel }
+        ports: ["9000:9000"]
     env:
       DATABASE_URL: postgresql://gamejam:gamejam@localhost:5432/gamejam_test
       DIRECT_URL: postgresql://gamejam:gamejam@localhost:5432/gamejam_test
       APP_SECRET: ci-secret-ci-secret-ci-secret-ci-secret-1234
       CRON_SECRET: ci-cron-secret-123456
       NODE_ENV: test
+      S3_TEST_ENDPOINT: http://localhost:9000
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -33,9 +38,15 @@ jobs:
       - run: npm test
       - run: npm audit --omit=dev --audit-level=high
 
-  # Tarayıcı testleri: örnek veriyle kurulu gerçek derleme üzerinde
+  # Tarayıcı testleri: örnek veriyle kurulu gerçek derleme üzerinde; hem disk hem (üretimdeki gibi) S3 deposuyla
   e2e:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { depo: disk, s3: "", genel: "", oyun: "http://127.0.0.1:3000" }
+          - { depo: s3, s3: "http://localhost:9000", genel: "http://localhost:9000/e2e-genel", oyun: "http://127.0.0.1:9000/e2e-genel" }
     services:
       postgres:
         image: postgres:16
@@ -45,13 +56,21 @@ jobs:
           POSTGRES_DB: gamejam_e2e
         ports: ["5432:5432"]
         options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+      s3:
+        image: rustfs/rustfs:1.0.0
+        env: { RUSTFS_ACCESS_KEY: gamejam, RUSTFS_SECRET_KEY: gamejam-yerel }
+        ports: ["9000:9000"]
     env:
       DATABASE_URL: postgresql://gamejam:gamejam@localhost:5432/gamejam_e2e
       DIRECT_URL: postgresql://gamejam:gamejam@localhost:5432/gamejam_e2e
       APP_SECRET: ci-secret-ci-secret-ci-secret-ci-secret-1234
       CRON_SECRET: ci-cron-secret-123456
       APP_URL: http://localhost:3000
-      GAMES_ORIGIN: http://127.0.0.1:3000
+      # Güvenlik başlıkları bu adreslerle derlenir
+      E2E_S3_ENDPOINT: ${{ matrix.s3 }}
+      S3_ENDPOINT: ${{ matrix.s3 }}
+      PUBLIC_FILES_URL: ${{ matrix.genel }}
+      GAMES_ORIGIN: ${{ matrix.oyun }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -62,4 +81,4 @@ jobs:
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4
         if: failure()
-        with: { name: e2e-goruntuler, path: test-results/**/*.png, if-no-files-found: ignore }
+        with: { name: "e2e-goruntuler-${{ matrix.depo }}", path: test-results/**/*.png, if-no-files-found: ignore }

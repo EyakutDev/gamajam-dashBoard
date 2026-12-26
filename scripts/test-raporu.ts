@@ -1,6 +1,6 @@
 /**
  * Bütün testleri çalıştırır ve docs/test-raporu.md dosyasını sonuçlardan yazar: npm run test:rapor
- * Gerekenler: PostgreSQL'de gamejam_test ve gamejam_e2e veritabanları. Tarayıcı yolu gerekiyorsa PW_CHROMIUM.
+ * Gerekenler: docker compose up -d --wait (PostgreSQL ve S3 deposu). Tarayıcı yolu gerekiyorsa PW_CHROMIUM.
  * --yaz: testleri yeniden çalıştırmaz, .rapor klasöründeki son sonuçlardan raporu yazar.
  */
 import { execSync } from "node:child_process";
@@ -19,7 +19,7 @@ const cikti = (komut: string) => { try { return execSync(komut, { stdio: ["ignor
 if (!process.argv.includes("--yaz")) {
   rmSync(".rapor", { recursive: true, force: true });
   mkdirSync(".rapor", { recursive: true });
-  const t = { DATABASE_URL: TEST_DB, DIRECT_URL: TEST_DB };
+  const t = { DATABASE_URL: TEST_DB, DIRECT_URL: TEST_DB, S3_TEST_ENDPOINT: process.env.S3_TEST_ENDPOINT ?? "http://localhost:9000" };
   if (!kosul("npx prisma migrate deploy", t)) throw new Error("Test veritabanı kurulamadı.");
   const tsc = kosul("npx tsc --noEmit"), lint = kosul("npx eslint src tests scripts prisma --max-warnings 0");
   writeFileSync(".rapor/durum.json", JSON.stringify({ tsc, lint, tarih: new Date().toISOString() }));
@@ -91,13 +91,14 @@ ${tablo(["Denetim", "Sonuç"], [
 ## Nasıl tekrarlanır?
 
 \`\`\`bash
-createdb gamejam_test && createdb gamejam_e2e   # bir kez; docker compose bunları kendisi kurar
+docker compose up -d --wait        # PostgreSQL, S3 deposu ve test veritabanları
 npm ci && npx playwright install chromium
 npm run test:rapor
 \`\`\`
 
 Testler yalnızca adı \`_test\` ya da \`_e2e\` ile biten veritabanlarında çalışır; başka bir veritabanına yanlışlıkla dokunamaz.
-Aynı testler her gönderimde GitHub Actions üzerinde de koşar (\`.github/workflows/ci.yml\`).
+Yük testi dışındaki testler her gönderimde GitHub Actions üzerinde de koşar; tarayıcı testleri orada iki kez çalışır:
+dosyalar diskteyken ve üretimdeki gibi S3 deposundayken (\`.github/workflows/ci.yml\`).
 
 **Ortam:** Node ${process.version}, PostgreSQL ${yuk.postgres}, ${os.cpus().length} çekirdek, ${Math.round(os.totalmem() / 2 ** 30)} GB bellek, ${os.type()}.
 

@@ -328,6 +328,12 @@ describe.skipIf(!enabled)("kritik kabul testleri", () => {
     expect((await local.PUT(new NextRequest(`http://localhost:3000${r.url}`, { method: "PUT", body: "x".repeat(50) }))).status).toBe(400);
     await as(null);
     await expect(files.requestUpload({ purpose: "GAME_BUILD", name: "o.zip", contentType: "application/zip", size: 10 })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    // Yükleme adresi tek kullanımlıktır: denetimden geçen dosya sonradan başkasıyla değiştirilemez
+    const temiz = Buffer.from(await pdf()), yer = await files.requestUpload({ purpose: "TRANSCRIPT", name: "t.pdf", contentType: "application/pdf", size: temiz.byteLength });
+    const koy = (body: Buffer) => local.PUT(new NextRequest(`http://localhost:3000${yer.url}`, { method: "PUT", body: new Uint8Array(body) }));
+    expect((await koy(temiz)).status).toBe(200);
+    await files.finalizeUpload(yer.fileId);
+    expect((await koy(Buffer.alloc(temiz.byteLength, "x"))).status).toBe(412);
     const good = await transcript();
     expect((await db.fileObject.findUniqueOrThrow({ where: { id: good } })).status).toBe("READY");
   });
