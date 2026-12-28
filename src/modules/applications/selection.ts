@@ -178,10 +178,10 @@ export async function finalizeOthers(eventId: string) {
   return { waitlisted, rejected };
 }
 
-/** Boşalan koltuğa sıradaki yedeği davet eder. */
+/** Boşalan koltuğa sıradaki yedeği davet eder. Yedek listesi hazırsa "Sonuçlandır" adımını beklemez. */
 export async function inviteNextReserve(eventId: string, category: Category, actorId: string | null) {
   const next = await db.application.findFirst({
-    where: { eventId, category, status: "WAITLISTED", selectionList: "RESERVE" },
+    where: { eventId, category, status: { in: ["SUBMITTED", "WAITLISTED"] }, selectionList: "RESERVE" },
     orderBy: [{ rank: "asc" }, { finalScore: { sort: "desc", nulls: "last" } }],
   });
   if (!next) return null;

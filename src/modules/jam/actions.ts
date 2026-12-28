@@ -63,9 +63,13 @@ export async function updateTeamProfileAction(eventId: string, teamId: string, _
 
 /* ── Tema ve süre ── */
 export async function saveThemeAction(eventId: string, _: ActionResult, fd: FormData): Promise<ActionResult> {
-  const r = await runAction(() => control.saveTheme(eventId, parse(control.themeSchema, formToObject(fd))), "Tema kaydedildi. Açıklama anına kadar katılımcılardan gizli.");
+  const r = await runAction(async () => {
+    const d = parse(control.themeSchema, formToObject(fd));
+    await control.saveTheme(eventId, d);
+    return d.revealAt <= new Date();
+  });
   refresh(eventId);
-  return r;
+  return r.ok ? { ok: true, message: r.data ? "Tema kaydedildi ve açıklandı; katılımcılar artık görüyor." : "Tema kaydedildi. Açıklama anına kadar katılımcılardan gizli." } : r;
 }
 
 export async function setJamWindowAction(eventId: string, _: ActionResult, fd: FormData): Promise<ActionResult> {

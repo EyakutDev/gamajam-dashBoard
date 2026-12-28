@@ -13,6 +13,8 @@ Sürüm numaraları [Semantic Versioning](https://semver.org/lang/tr/) düzenind
 - Eğitim programında takvim görünümü; etkinlik sayfasında ekip bölümü; sayfa geçişlerinde ilerleme göstergesi.
 
 ### Düzeltildi
+- Bir katılımcı, kalan başvurular sonuçlandırılmadan vazgeçtiğinde sıradaki yedeğin çağrılmaması.
+- Tema açıklanmış olsa da kayıt iletisinin "gizli" demesi.
 - Aynı anda çok sayıda başvuru ya da kabul geldiğinde bütün veritabanı bağlantılarının birbirini beklemesi.
 - Aynı takımın iki üyesi aynı anda sürüm teslim ettiğinde birinin kaybolması.
 - Raporların ve büyük listelerin yavaş açılması.
