@@ -127,6 +127,20 @@ describe.skipIf(!enabled)("kritik kabul testleri", () => {
     expect(await db.eventRoleAssignment.count({ where: { eventId: e.id, role: "PARTICIPANT" } })).toBe(1);
   });
 
+  it("vazgeçen katılımcının yerine sıradaki yedek, kalanlar henüz sonuçlandırılmamış olsa da çağrılır", async () => {
+    const e = await mkEvent("yedek", {}, 1);
+    await role(e.id, u.org, "ORGANIZER");
+    const [asil, yedek, disi] = [await mkApp(e.id, { selectionList: "PRINCIPAL", rank: 1 }), await mkApp(e.id, { selectionList: "RESERVE", rank: 2 }), await mkApp(e.id, { selectionList: "NONE", rank: 3 })];
+    await as("org");
+    await sel.acceptPrincipals(e.id);
+    const { userId } = await db.participationInvite.findFirstOrThrow({ where: { applicationId: asil.id } });
+    h.jar.clear(); await session.createSession(userId);
+    await sel.respondInvite(e.id, false);
+    const durum = async (id: string) => (await db.application.findUniqueOrThrow({ where: { id } })).status;
+    expect(await Promise.all([asil, yedek, disi].map((x) => durum(x.id)))).toEqual(["WITHDRAWN", "ACCEPTED", "SUBMITTED"]);
+    expect(await db.participationInvite.findFirstOrThrow({ where: { applicationId: yedek.id } })).toMatchObject({ status: "PENDING", fromReserve: true });
+  });
+
   it("KT-03: önceki etkinlikte reddedilen aday tanınır ve puanına eklenir; kabul edilmiş aday tanınmaz", async () => {
     const eski = await mkEvent("onceki"), yeni = await mkEvent("sonraki");
     await role(yeni.id, u.org, "ORGANIZER");
