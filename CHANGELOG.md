@@ -9,6 +9,7 @@ Sürüm numaraları [Semantic Versioning](https://semver.org/lang/tr/) düzenind
 - Örnek veri: her aşamadan bir etkinlik ve sekiz demo hesabı.
 - 24 kabul testi, her işlemi on farklı kimlikle deneyen yetki testi, eş zamanlılık ve yük testi, S3 deposuyla test.
 - İlk yöneticiyi oluşturan `npm run yonetici` ve kovaları hazırlayan `npm run depo:kur`.
+- Panel menüsü tren hattı oldu: bölümler durak, tren bulunulan sayfada bekler; menü kaydırırken yerinde kalır.
 - Ctrl+K hızlı arama; telefona yüklenebilir uygulama ve çevrimdışı sayfası.
 - Eğitim programında takvim görünümü; etkinlik sayfasında ekip bölümü; sayfa geçişlerinde ilerleme göstergesi.
 

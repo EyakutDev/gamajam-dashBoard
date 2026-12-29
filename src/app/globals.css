@@ -337,3 +337,8 @@ html:not(.dark) .event-scope {
 .nav-progress { transform-origin: left; animation: nav-progress 8s 150ms cubic-bezier(.1, .7, .2, 1) both; }
 @keyframes nav-progress { from { transform: scaleX(0); } to { transform: scaleX(.95); } }
 @media (prefers-reduced-motion: reduce) { .nav-progress { animation: none; } }
+
+/* Panel menüsü: tren hattı */
+.panel-rail { border-inline: 2px solid #86ad9c; background: repeating-linear-gradient(#5d7a6c 0 6px, transparent 6px 12px); }
+.panel-train-run { transition: transform .6s cubic-bezier(.4, 0, .2, 1); }
+@media (prefers-reduced-motion: reduce) { .panel-train-run { transition: none; } }

@@ -1,6 +1,6 @@
 # Kullanım kılavuzu
 
-Panele girince soldaki menüde yalnızca rolünüze açık sayfalar görünür. Birden fazla rolünüz varsa hepsi alt alta gelir.
+Panele girince soldaki menüde yalnızca rolünüze açık sayfalar görünür. Birden fazla rolünüz varsa hepsi alt alta gelir. Menü bir tren hattıdır: bölümler durak, tren bulunduğunuz sayfadadır. Durağa tıklayınca sayfaları açılır.
 
 **Hızlı arama:** başlıktaki büyüteç ya da **Ctrl+K** (Mac'te ⌘K). Sayfa, eğitim ve oyun; organizatörseniz aday ve takım adı yazın. Ok tuşlarıyla gezilir, Enter açar.
 

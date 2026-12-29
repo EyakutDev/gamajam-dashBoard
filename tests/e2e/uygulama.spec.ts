@@ -19,6 +19,27 @@ test.describe("organizatör", () => {
     await page.keyboard.press("Control+k"); await expect(kutu).toBeFocused();
     await page.keyboard.press("Escape"); await expect(kutu).toBeHidden();
   });
+  test("tren menüsü: durak açılır, tren gidilen sayfaya varır; eğitim sayfası doğru durakta görünür", async ({ page }) => {
+    const e = await etkinlik("TRAINING"), menu = page.getByRole("navigation", { name: /menüsü/ });
+    const trende = (ad: string) => expect.poll(async () => {
+      const [t, a] = await Promise.all([menu.getByTestId("tren").boundingBox(), menu.locator("[data-here]:visible", { hasText: ad }).boundingBox()]);
+      return t && a ? Math.abs(t.y + t.height / 2 - a.y - a.height / 2) < 3 : false;
+    }, ad).toBe(true);
+    await page.goto(`/panel/e/${e.id}/basvurular`);
+    await trende("Başvurular");
+    await expect(menu.getByRole("link", { name: "Takımlar" })).toBeHidden();
+    await menu.getByRole("button", { name: "Jam" }).click();
+    await trende("Seçim"); // sayfası kapanan durakta bekler
+    await menu.getByRole("link", { name: "Takımlar" }).click();
+    await expect(page).toHaveURL(/\/takimlar$/);
+    await trende("Takımlar");
+    await page.goto(`/panel/e/${e.id}/denetim`); // en alttaki sayfa kaydırmadan görünür
+    await expect(menu.getByRole("link", { name: "Denetim kaydı" })).toBeInViewport({ ratio: 1 });
+    await page.goto(`/panel/e/${e.id}/egitimler`);
+    await page.locator('main a[href*="/egitim/"]').first().click();
+    await expect(page).toHaveURL(/\/egitim\/[\w-]+$/);
+    await expect(menu.locator("[aria-current=page]")).toHaveText("Eğitimler");
+  });
   test("eğitim programı takvim olarak görünür", async ({ page }) => {
     const e = await etkinlik("TRAINING");
     for (const width of [1280, 390]) {
