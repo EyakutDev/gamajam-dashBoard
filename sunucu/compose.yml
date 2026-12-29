@@ -1,0 +1,97 @@
+# Kendi sunucunuzda yayın. Elle değil sunucu/kur.sh ile çalıştırın; değerler sunucu/.env dosyasındadır.
+name: gamejam
+x-ortak: &ortak
+  restart: unless-stopped
+  logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+
+services:
+  app:
+    <<: *ortak
+    image: gamejam-app
+    build:
+      context: ..
+      args:
+        APP_URL: https://${SITE_HOST}
+        S3_ENDPOINT: https://${DOSYA_HOST}
+        PUBLIC_FILES_URL: https://${DOSYA_HOST}/gamejam-public
+        GAMES_ORIGIN: https://${OYUN_HOST}/gamejam-public
+    environment: &uygulama
+      APP_URL: https://${SITE_HOST}
+      APP_SECRET: ${APP_SECRET}
+      CRON_SECRET: ${CRON_SECRET}
+      DATABASE_URL: postgresql://gamejam:${DB_PASSWORD}@db:5432/gamejam?connection_limit=15
+      DIRECT_URL: postgresql://gamejam:${DB_PASSWORD}@db:5432/gamejam
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      MAIL_FROM: ${MAIL_FROM:-BAÜN Game Jam <noreply@example.com>}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      S3_ENDPOINT: https://${DOSYA_HOST}
+      S3_ACCESS_KEY_ID: gamejam
+      S3_SECRET_ACCESS_KEY: ${S3_PASSWORD}
+      PUBLIC_FILES_URL: https://${DOSYA_HOST}/gamejam-public
+      GAMES_ORIGIN: https://${OYUN_HOST}/gamejam-public
+    depends_on:
+      db: { condition: service_healthy }
+      s3: { condition: service_started }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/giris').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      timeout: 8s
+      retries: 6
+      start_period: 90s
+
+  # Zamanlanmış işler: e-posta kuyruğu, davet süreleri, planlı duyurular, sertifikalar, saklama süreleri
+  zamanlayici:
+    <<: *ortak
+    image: gamejam-app
+    command: ["node", "-e", "const t=()=>fetch('http://app:3000/api/cron',{headers:{authorization:'Bearer '+process.env.CRON_SECRET}}).then(async r=>r.ok||console.error(r.status,await r.text()),e=>console.error(e.message));t();setInterval(t,3e5)"]
+    init: true
+    environment: { CRON_SECRET: "${CRON_SECRET}" }
+    depends_on: { app: { condition: service_healthy } }
+
+  db:
+    <<: *ortak
+    image: postgres:16
+    environment: { POSTGRES_USER: gamejam, POSTGRES_PASSWORD: "${DB_PASSWORD}", POSTGRES_DB: gamejam }
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U gamejam"], interval: 5s, timeout: 3s, retries: 30 }
+
+  # Dosya deposu. Yönetim ekranı dışarı açılmaz; istekler Caddy üzerinden, imzalı adresle gelir
+  s3:
+    <<: *ortak
+    image: rustfs/rustfs:1.0.0
+    environment: { RUSTFS_ACCESS_KEY: gamejam, RUSTFS_SECRET_KEY: "${S3_PASSWORD}" }
+    volumes: [dosyalar:/data]
+
+  # HTTPS sertifikasını kendisi alır ve yeniler
+  caddy:
+    <<: *ortak
+    image: caddy:2
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment: { SITE_HOST: "${SITE_HOST}", DOSYA_HOST: "${DOSYA_HOST}", OYUN_HOST: "${OYUN_HOST}", SEMA: "https://", CADDY_GENEL: "${CADDY_GENEL:-}" }
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    networks:
+      default:
+        # Uygulama depoya aynı adresle, ama sunucudan çıkmadan ulaşır
+        aliases: ["${DOSYA_HOST}"]
+
+  # Her gece yedek; sunucu/yedekler altında son 14 gün
+  yedek:
+    <<: *ortak
+    image: postgres:16
+    entrypoint: ["bash", "/yedekle.sh", "dongu"]
+    init: true
+    environment: { PGHOST: db, PGUSER: gamejam, PGPASSWORD: "${DB_PASSWORD}", PGDATABASE: gamejam }
+    volumes:
+      - ./yedekle.sh:/yedekle.sh:ro
+      - ./yedekler:/yedekler
+      - dosyalar:/dosyalar:ro
+    depends_on: { db: { condition: service_healthy } }
+
+volumes: { db: , dosyalar: , caddy: }

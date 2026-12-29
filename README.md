@@ -43,7 +43,7 @@ http://localhost:3000 adresini açın. `organizator@example.com` ile girin, şif
 
 ## Teknoloji
 
-Next.js 15, React 19, TypeScript, PostgreSQL 16, Prisma, Tailwind CSS 4, Zod · Vercel, Neon, Cloudflare R2, Resend, GitHub Actions · Vitest, Playwright.
+Next.js 15, React 19, TypeScript, PostgreSQL 16, Prisma, Tailwind CSS 4, Zod · Docker Compose, Caddy, RustFS (S3) · Vitest, Playwright.
 Neden bunlar: [mimari](docs/mimari.md#teknoloji-gerekçeleri).
 
 ## Belgeler
@@ -51,6 +51,7 @@ Neden bunlar: [mimari](docs/mimari.md#teknoloji-gerekçeleri).
 | Belge | İçinde ne var? |
 |---|---|
 | [Kurulum ve canlıya alma](docs/kurulum.md) | Yerel kurulum, demo hesapları, ortam değişkenleri, Vercel adımları, sorun giderme |
+| [Kendi sunucunda yayın](docs/sunucu.md) | Tek komutla kurulum, güncelleme, yedek, geri yükleme |
 | [Kullanım kılavuzu](docs/kullanim.md) | Her rolün adım adım yapacakları |
 | [Mimari](docs/mimari.md) | Yapı, teknoloji gerekçeleri, önemli akışlar, "nereyi değiştirmeliyim?" |
 | [Veri modeli](docs/veri-modeli.md) | ER diyagramları, tablolar, veritabanındaki kurallar |

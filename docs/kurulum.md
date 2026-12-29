@@ -94,6 +94,8 @@ Başvurunun hangi e-posta alan adlarına açık olduğu ortam değişkeni değil
 
 ## Canlıya alma
 
+**Kendi sunucunuz varsa:** tek komutla kurulum [sunucu.md](sunucu.md) belgesindedir. Aşağıdaki adımlar sunucusuz (Vercel) seçenek içindir.
+
 Kullanılan hizmetlerin hepsinin ücretsiz planı yeterlidir: Vercel (uygulama), Neon (PostgreSQL), Cloudflare R2 (dosyalar), Resend ya da bir SMTP hesabı (e-posta), GitHub Actions (zamanlanmış işler).
 
 ### 1. Veritabanı: Neon
