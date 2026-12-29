@@ -53,7 +53,7 @@ git pull && sudo bash sunucu/kur.sh          # güncelle (veriler kalır)
 dc ps                                        # durum
 dc logs -f --tail 100 app                    # günlük
 dc exec yedek bash /yedekle.sh               # hemen yedek al
-dc exec app npm run -s yonetici -- ad@ornek.edu.tr Ad Soyad   # yönetici ekle
+dc exec app npm run yonetici -- ad@ornek.edu.tr Ad Soyad   # yönetici ekle
 dc down                                      # durdur; veriler kalır. "-v" EKLEMEYİN, her şeyi siler
 ```
 
