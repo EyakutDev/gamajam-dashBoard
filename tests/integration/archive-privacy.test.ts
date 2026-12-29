@@ -123,7 +123,8 @@ describe.skipIf(!enabled)("arşiv ve gizlilik (entegrasyon)", () => {
     const a1 = await app(m1, 12, { transcriptFileId: f[2].id });
     const un = await app(m1, 13, { status: "PENDING_VERIFICATION", emailVerifiedAt: null, createdAt: ago(8) });
     const un2 = await app(m1, 14, { status: "PENDING_VERIFICATION", emailVerifiedAt: null, createdAt: ago(6) });
-    await ret.runRetention();
+    // İş her seferinde sınırlı sayıda dosya siler; önceki koşulardan kalanlar bitene kadar yinelenir
+    for (let i = 0; i < 20; i++) { const r = await ret.runRetention(); if (!r.orphans && !r.transcripts) break; }
     const left = (await db.fileObject.findMany({ where: { key: { contains: tag } }, select: { id: true } })).map((x) => x.id).sort();
     expect(left).toEqual([f[2].id, f[4].id].sort());
     expect(existsSync(storage.localDriver.path("PRIVATE", f[1].key))).toBe(false);

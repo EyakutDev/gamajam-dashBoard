@@ -209,7 +209,8 @@ describe.skipIf(!enabled)("medya ve galeri (entegrasyon)", () => {
 
     const loose = await upload(await photo());
     await db.fileObject.update({ where: { id: loose.id }, data: { createdAt: new Date(Date.now() - 3 * 864e5) } });
-    await ret.runRetention();
+    // İş her seferinde sınırlı sayıda dosya siler; önceki koşulardan kalanlar bitene kadar yinelenir
+    for (let i = 0; i < 20; i++) { const r = await ret.runRetention(); if (!r.orphans && !r.transcripts) break; }
     expect(await db.fileObject.count({ where: { id: loose.id } })).toBe(0);
     expect(await db.mediaItem.count({ where: { id: ids.priv } })).toBe(1);
 
