@@ -131,7 +131,7 @@ IP sınırları yüksektir çünkü kampüs ağındaki bütün öğrenciler tek 
 |---|---|---|
 | CSP `script-src` içinde `'unsafe-inline'` var | Next.js satır içi betik üretir. Nonce kullanmak bütün sayfaları önbelleksiz yapar | React kaçışı, dış betik yasağı, `base-uri` ve `form-action` kısıtları |
 | Birinin e-postasını bilen kişi, yanlış şifre deneyerek o hesabı 15 dakika kilitleyebilir | Şifre denemeye karşı korumanın bedeli | Kilit kısa sürer, açık oturumu etkilemez |
-| IP adresi `x-forwarded-for` başlığından okunur | Vercel bu başlığı kendisi yazar, dışarıdan taklit edilemez. **Başka bir sunucuya kurulursa** önündeki vekil sunucu başlığı ezmelidir | Asıl sınırlar kişi başınadır |
+| IP adresi `x-forwarded-for` başlığından okunur | Kendi sunucudaki kurulumda Caddy (Vercel'de Vercel) bu başlığı kendisi yazar, dışarıdan taklit edilemez. Önüne başka bir web sunucusu konursa o da başlığı ezmelidir; `sunucu/nginx.ornek.conf` bunu yapar | Asıl sınırlar kişi başınadır |
 | İki adımlı doğrulama yok | Kapsam dışı bırakıldı | Güçlü şifre özeti, kısa ömürlü bağlantılar, denetim kaydı |
 | R2'deki oyunlar internete istek atabilir | R2 oyun dosyalarına CSP başlığı eklemez (yerel depoda eklenir) | Oyunun erişebileceği kişisel veri ya da oturum yoktur. İstenirse Cloudflare *Transform Rule* ile başlık eklenebilir |
 | Yüklenen dosyalar virüs taramasından geçmez | Ücretsiz ve güvenilir bir tarama hizmeti yok | Tür ve içerik denetimi; dosya sunucuda çalıştırılmaz |

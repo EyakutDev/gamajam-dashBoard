@@ -1,0 +1,8 @@
+# Sunucuda 80/443'ü kullanan başka bir web sunucusu varsa: Caddy yalnızca yerelde dinler, HTTPS'i öndeki sunucu sağlar.
+services:
+  caddy:
+    ports: !override ["127.0.0.1:${YEREL_PORT:-8088}:80"]
+    environment: { SEMA: "http://", GUVENILEN: "trusted_proxies static private_ranges" }
+    networks:
+      default:
+        aliases: !reset []

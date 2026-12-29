@@ -1,0 +1,43 @@
+{
+	{$CADDY_GENEL}
+	servers {
+		# compose.vekil.yml doldurur: yalnızca öndeki yerel web sunucusunun bildirdiği IP adresine güvenilir
+		{$GUVENILEN}
+	}
+}
+
+{$SEMA}{$SITE_HOST} {
+	encode zstd gzip
+	reverse_proxy app:3000 {
+		# Ziyaretçi bu başlığı uyduramaz: hız sınırları gerçek adrese göre işler
+		header_up X-Forwarded-For {client_ip}
+		flush_interval -1
+	}
+}
+
+{$SEMA}{$DOSYA_HOST} {
+	@kova path /gamejam-private/* /gamejam-public/*
+	handle @kova {
+		reverse_proxy s3:9000
+	}
+	header X-Content-Type-Options nosniff
+	respond 404
+}
+
+# Oyunlar ayrı adreste ve kapalı kutuda çalışır; oturum çerezi buraya gelmez
+{$SEMA}{$OYUN_HOST} {
+	@oyun {
+		method GET HEAD
+		path /gamejam-public/games/*
+	}
+	handle @oyun {
+		reverse_proxy s3:9000
+	}
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		Cross-Origin-Resource-Policy cross-origin
+		>Content-Security-Policy "sandbox allow-scripts allow-pointer-lock; default-src 'self' 'unsafe-inline' 'unsafe-eval' blob: data:; frame-ancestors https://{$SITE_HOST}"
+	}
+	respond 404
+}

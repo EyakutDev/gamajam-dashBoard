@@ -1,0 +1,16 @@
+.git
+.github
+.next
+node_modules
+.env*
+**/.env*
+.storage*
+.rapor
+yedekler
+sunucu
+test-results
+playwright-report
+coverage
+tests
+docs
+*.tsbuildinfo

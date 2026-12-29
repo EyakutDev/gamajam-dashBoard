@@ -22,15 +22,15 @@ flowchart TB
     S[Sayfalar ve formlar]
     O[Oyun iframe'i]
   end
-  subgraph Vercel
+  subgraph Uygulama[Next.js uygulaması]
     P[Sayfalar<br>src/app]
     A[Sunucu işlemleri<br>modules/*/actions.ts]
     R[API adresleri<br>src/app/api]
     M[Servisler: yetki + iş kuralı<br>modules/*/service.ts]
   end
-  D[(PostgreSQL<br>Neon)]
-  F[(Dosyalar<br>Cloudflare R2)]
-  C[GitHub Actions<br>5 dakikada bir]
+  D[(PostgreSQL)]
+  F[(Dosyalar<br>S3 uyumlu depo)]
+  C[Zamanlayıcı<br>5 dakikada bir]
   X[Resend / SMTP]
   G[GitHub API]
   S --> P --> M
@@ -59,9 +59,9 @@ korunamazdı. Modül sınırları korunduğu için ileride ayırmak mümkündür
 | **Prisma 6** | Okunur şema, sürümlü migrasyon, parametreli sorgu. Kilit gereken yerde ham SQL yazılabilir | Elle SQL: tip güvenliği yok |
 | **Zod** | Aynı şema hem doğrular hem tip üretir; etkinlik ayarları da bununla okunur | Elle `if` denetimi |
 | **Kendi oturum katmanımız** | Veritabanında tutulan oturum anında iptal edilebilir; geçici şifre ve etkinleştirme akışı özeldir. Parolada Argon2id kütüphanesi kullanılır | JWT: iptal edilemez. Hazır kütüphane: etkinlik bazlı rolü bilmez |
-| **S3 uyumlu depo (R2)** | Vercel'de disk kalıcı değildir ve istek gövdesi 4,5 MB ile sınırlıdır; 200 MB'lık oyun doğrudan depoya yüklenir. R2 indirme ücreti almaz | Dosyayı veritabanında tutmak |
+| **S3 uyumlu depo (RustFS, istenirse R2)** | 200 MB'lık oyun uygulamayı meşgul etmeden, imzalı adresle doğrudan depoya yüklenir; depo değişse de kod değişmez | Dosyayı veritabanında tutmak |
 | **Tailwind CSS 4** | Tasarım değişkenleri tek dosyada; etkinliğin tema renkleri çalışma anında değişkenlere yazılır | Hazır bileşen kiti: istenen özgün görünüm çıkmazdı |
-| **GitHub Actions ile zamanlama** | Vercel'in ücretsiz planı günde bir kez çalıştırır, bize 5 dakika gerekir | Ayrı bir işçi sunucusu |
+| **Docker Compose + Caddy** | Bütün sistem tek komutla kurulur; Caddy HTTPS sertifikasını kendisi alıp yeniler. Zamanlayıcı küçük bir kapsayıcıdır | Vercel + Neon + R2 ([kurulum](kurulum.md)): sunucu bakımı yok ama dört ayrı hesap ve ücretsiz plan sınırları var |
 | **Vitest + Playwright** | Kurallar gerçek PostgreSQL'e karşı, akışlar gerçek tarayıcıda sınanır | Veritabanını taklit etmek: kilit ve kısıt hataları görünmezdi |
 
 ## Kod düzeni

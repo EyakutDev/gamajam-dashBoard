@@ -3,6 +3,8 @@
 İki şey yedeklenir: **veritabanı** ve **dosyalar** (transkript, materyal, oyun, fotoğraf). Yedekler kişisel veri içerir;
 şifreli bir yerde tutulmalı, depoya ya da paylaşılan klasöre konmamalıdır. `yedekler/` klasörü `.gitignore` içindedir.
 
+Kendi sunucudaki kurulumda yedek her gece kendiliğinden alınır; komutları [sunucu.md](sunucu.md#yedek-ve-geri-yükleme) belgesindedir. Aşağısı öteki kurulumlar içindir.
+
 ## Ne sıklıkla?
 
 | Zaman | Ne? | Saklama |
